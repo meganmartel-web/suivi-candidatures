@@ -187,10 +187,13 @@ footer .btn{color:var(--ink);min-height:36px;padding:0 16px;font-size:12px}
 /* Connexion */
 body.out main,body.out footer,body.out .stats,body.out .note,body.out header .tools{display:none}
 body:not(.out) #authView{display:none}
-#authView{padding-block:clamp(24px,5vw,56px)}
-.authc{max-width:440px;margin:0 auto;padding:28px}
-.authc h2{font-size:1.8rem;margin-bottom:8px}
+#authView{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(58,20,80,.45);backdrop-filter:blur(3px)}
+.authc{max-width:440px;width:100%;margin:auto;padding:0;overflow:hidden;border-radius:12px;box-shadow:0 24px 60px -20px rgba(58,20,80,.5)}
+.authc .dh h2{font-size:1.8rem;margin-top:6px;color:#fff}
+.authb{padding:22px 28px 24px}
+.authb>.hint{margin:0 0 16px}
 .amsg{min-height:1.5em;font-size:13px;color:var(--hot);margin:12px 0}
+.amsg.ok{color:var(--ink)}
 .alinks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
 .alinks button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:36px;padding:0;font-size:13px}
 .danger{background:none;border:0;color:var(--hot);text-decoration:underline;cursor:pointer;margin-right:auto;min-height:36px;padding:0;font-size:13px}
@@ -228,7 +231,7 @@ body:not(.out) #authView{display:none}
   <div class="stats" id="stats"></div>
   <div class="note" id="note">Chargement de vos données…</div>
 </div></header>
-<section class="wrap" id="authView" aria-live="polite"></section>
+<div id="authView" role="dialog" aria-modal="true" aria-labelledby="authT"></div>
 <main class="wrap">
   <div class="tabs" role="tablist" id="tabs"></div>
   <div id="panels"></div>
@@ -436,19 +439,19 @@ const frErr = e => (ERR.find(([r]) => r.test(e?.message || '')) || [0, e?.messag
 const backUrl = () => location.origin + location.pathname;
 const AUTH = {
   connexion:{t:'Connexion', b:'Se connecter', f:['email','pass'], l:[['inscription','Créer un compte'],['oubli','Mot de passe oublié ?']]},
-  inscription:{t:'Créer un compte', b:'Créer mon compte', f:['email','pass'], l:[['connexion','J’ai déjà un compte']], p:'Gratuit. Vos données sont liées à votre compte et ne sont visibles par aucun autre utilisateur.'},
+  inscription:{t:'Créer votre compte', b:'Créer mon compte', f:['email','pass'], l:[['connexion','J’ai déjà un compte : me connecter']], p:'Bienvenue ! Créez votre compte gratuit avec votre courriel et un mot de passe. Vos données sont liées à votre compte et ne sont visibles par personne d’autre.'},
   oubli:{t:'Mot de passe oublié', b:'Recevoir le lien', f:['email'], l:[['connexion','Retour à la connexion']], p:'Nous vous enverrons un lien pour choisir un nouveau mot de passe.'},
   nouveau:{t:'Nouveau mot de passe', b:'Enregistrer', f:['pass'], l:[], p:'Choisissez votre nouveau mot de passe.'}
 };
 function showAuth(v, msg){
   document.body.classList.add('out'); const a = AUTH[v];
-  $('#authView').innerHTML = `<div class="card authc"><h2>${a.t}</h2>${a.p ? `<p class="hint">${a.p}</p>` : ''}
+  $('#authView').innerHTML = `<div class="card authc"><div class="dh"><div class="lab">Suivi des candidatures</div><h2 id="authT">${a.t}</h2></div><div class="authb">${a.p ? `<p class="hint">${a.p}</p>` : ''}
     <form id="authF" data-v="${v}" novalidate><div class="grid" style="grid-template-columns:1fr">
     ${a.f.includes('email') ? '<div class="f"><label for="a_email">Courriel</label><input id="a_email" type="email" autocomplete="email" required></div>' : ''}
     ${a.f.includes('pass') ? `<div class="f"><label for="a_pass">Mot de passe</label><input id="a_pass" type="password" minlength="8" autocomplete="${v === 'connexion' ? 'current-password' : 'new-password'}" required>${v !== 'connexion' ? '<span class="hint">Au moins 8 caractères.</span>' : ''}</div>` : ''}
-    </div><p id="authMsg" class="amsg" role="status">${msg ? esc(msg) : ''}</p>
+    </div><p id="authMsg" class="amsg${msg ? ' ok' : ''}" role="status">${msg ? esc(msg) : ''}</p>
     <button class="btn main" style="width:100%;justify-content:center">${a.b}</button></form>
-    <div class="alinks">${a.l.map(([k,t]) => `<button data-auth="${k}">${t}</button>`).join('')}</div></div>`;
+    <div class="alinks">${a.l.map(([k,t]) => `<button data-auth="${k}">${t}</button>`).join('')}</div></div></div>`;
   setTimeout(() => $('#authView input')?.focus(), 30);
 }
 function showApp(){ document.body.classList.remove('out'); $('#authView').innerHTML = ''; }
@@ -458,7 +461,7 @@ $('#authView').addEventListener('submit', async e => {
   const email = $('#a_email')?.value.trim(), pass = $('#a_pass')?.value;
   if($('#a_email') && !/^\S+@\S+\.\S+$/.test(email)){ m.textContent = 'Indiquez une adresse courriel valide.'; return; }
   if($('#a_pass') && v !== 'connexion' && pass.length < 8){ m.textContent = 'Le mot de passe doit avoir au moins 8 caractères.'; return; }
-  btn.disabled = true; m.textContent = 'Un instant…'; let r;
+  btn.disabled = true; m.classList.add('ok'); m.textContent = 'Un instant…'; let r;
   try{
     if(v === 'connexion') r = await sb.auth.signInWithPassword({email, password:pass});
     if(v === 'inscription'){ r = await sb.auth.signUp({email, password:pass, options:{emailRedirectTo:backUrl()}});
@@ -467,7 +470,7 @@ $('#authView').addEventListener('submit', async e => {
       if(!r.error){ showAuth('connexion', `Si un compte existe pour ${email}, un lien vient d’y être envoyé.`); return; } }
     if(v === 'nouveau'){ r = await sb.auth.updateUser({password:pass}); if(!r.error){ recovering = false; showApp(); toast('Mot de passe changé'); loadCloud(); return; } }
   }catch(err){ r = {error:err}; }
-  btn.disabled = false; m.textContent = r?.error ? frErr(r.error) : '';
+  btn.disabled = false; m.classList.remove('ok'); m.textContent = r?.error ? frErr(r.error) : '';
 });
 async function logout(){ await sb.auth.signOut(); }
 async function deleteAccount(){
@@ -482,8 +485,8 @@ async function init(){
       if(ev === 'PASSWORD_RECOVERY'){ recovering = true; showAuth('nouveau'); return; }
       if(recovering) return;
       const u = session?.user || null;
-      if(u){ if(!user || u.id !== user.id){ user = u; showApp(); setTimeout(loadCloud, 0); } }
-      else { user = null; profil = null; data = clean(); loaded = false; mode = 'cloud'; if(ev !== 'INITIAL_SESSION' || !document.body.classList.contains('out')) showAuth('connexion'); }
+      if(u){ try{ localStorage.setItem('suivi_compte','1'); }catch{} if(!user || u.id !== user.id){ user = u; showApp(); setTimeout(loadCloud, 0); } }
+      else { user = null; profil = null; data = clean(); loaded = false; mode = 'cloud'; renderHead(); if(ev === 'INITIAL_SESSION') showAuth(localStorage.getItem('suivi_compte') ? 'connexion' : 'inscription'); else if(ev === 'SIGNED_OUT') showAuth('connexion', 'Vous êtes déconnecté·e. À bientôt !'); else showAuth('connexion'); }
     });
   }else{
     mode = 'local'; localLoad(); loaded = true; render();
