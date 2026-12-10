@@ -58,3 +58,11 @@ end;
 $$;
 revoke all on function public.supprimer_mon_compte() from public, anon;
 grant execute on function public.supprimer_mon_compte() to authenticated;
+
+-- 5. Accès de l'application aux tables (les règles ci-dessus limitent chacun à ses propres lignes)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profils, public.entrees to authenticated;
+
+-- 6. Vérification : la liste doit afficher « entrees » et « profils »
+select table_name as "Tables créées" from information_schema.tables
+where table_schema = 'public' and table_name in ('profils', 'entrees') order by table_name;

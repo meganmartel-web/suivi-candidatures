@@ -3,18 +3,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi des auditions</title>
-<meta name="claude:search" content="Application de suivi des candidatures pour actrices, acteurs et comédiens : projets reçus, auditions et selftapes envoyés, rôles obtenus, cachets et paiements, avec un bilan annuel. Chaque personne crée son profil et garde ses données privées. Ressemble à un carnet de bord de casting avec un bandeau prune et des marques de ruban de scène jaunes.">
+<meta name="claude:search" content="Application de suivi des candidatures pour actrices et acteurs, avec statistiques et exportation des données.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>
-/* Polices et mesures reprises du fichier d'origine (DM Sans, DM Serif Display, DM Serif Text).
-   Couleurs : prune #3a1450, lilas, jaune ruban #ffd23f. */
 :root{color-scheme:light dark;
-  --bg:light-dark(#faf8fc,#130b1a);--card:light-dark(#fff,#1d1426);--ink:light-dark(#1d1426,#f2ebf7);
-  --mute:light-dark(#685a77,#b8a9c7);--line:light-dark(#e5ddee,#352843);--lilac:light-dark(#efe7f6,#2a1d38);
-  --plum:light-dark(#3a1450,#26103a);--tape:#ffd23f;--ok:light-dark(#d8efe2,#1d3b2c);--warn:light-dark(#ffeeb3,#4a3b0e);
-  --hot:light-dark(#c2185b,#ff7aa8);--shadow:0 24px 50px -30px light-dark(rgba(58,20,80,.35),rgba(0,0,0,.6));
+  --bg:light-dark(#f9f6e5,#0d0403);--card:light-dark(#fffdf4,#1c0a07);--ink:light-dark(#3e0903,#f9f6e5);
+  --mute:light-dark(#7a5a4f,#c9b3a6);--line:light-dark(#ebe2c8,#3a1812);--lilac:light-dark(#f1e9cf,#2a0f0a);
+  --plum:light-dark(#811306,#3e0903);--tape:#e3c3a0;--ok:light-dark(#dcecd9,#183a2c);--warn:light-dark(#f8e3c8,#4a2a10);
+  --hot:light-dark(#b3261e,#ff8a80);--shadow:0 24px 50px -30px light-dark(rgba(62,9,3,.35),rgba(0,0,0,.7));
   --display:"DM Serif Display",Georgia,serif;--serif:"DM Serif Text",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,30 +24,30 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 .lab{font:600 10.5px/1.2 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
 /* En-tête */
-header{background:var(--plum);color:#f6effa;padding:clamp(32px,5vw,52px) 0 32px}
+header{background:var(--plum);color:#f9f6e5;padding:clamp(32px,5vw,52px) 0 32px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
 .who{display:flex;gap:20px;align-items:center}
 .who svg{flex:none;width:56px;height:56px}
-header .lab{color:#d9c6ea;font-size:14px}
+header .lab{color:#ecc9b8;font-size:14px}
 header h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.1;margin:6px 0 4px}
 header .hsub{font:italic 400 1.3rem/1.2 var(--display);color:var(--tape)}
-header .meta{font-size:12.5px;color:#d9c6ea;margin-top:6px}
+header .meta{font-size:12.5px;color:#ecc9b8;margin-top:6px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 20px;border-radius:999px;border:1.5px solid currentColor;background:transparent;cursor:pointer;font:600 13px/1 var(--sans);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
-.btn.main{background:var(--tape);border-color:var(--tape);color:#2a1238}
+.btn.main{background:var(--tape);border-color:var(--tape);color:#3e0903}
 
 .btn:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 header select{border:1.5px solid #ffffff55;border-radius:999px;background-color:#ffffff14;color:#fff;padding:9px 44px 9px 18px;min-height:42px;font:500 13px/1 var(--sans)}
-header select option{color:#1d1426}
+header select option{color:#3e0903}
 /* Sommaire */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin:30px 0 0}
 .stat{border:1px solid #ffffff2e;border-radius:10px;padding:16px 18px;background:#ffffff0d}
-.stat .lab{color:#d9c6ea}
+.stat .lab{color:#ecc9b8}
 .stat .n{font:400 2.3rem/1.1 var(--display);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
-.stat .s{font-size:.82rem;color:#d9c6ea}
-.stat.hl{background:var(--tape);border-color:var(--tape);color:#2a1238}
-.stat.hl .lab,.stat.hl .s{color:#4d2a62}
-.note{margin-top:14px;font-size:12.5px;color:#e3d4ef;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stat .s{font-size:.82rem;color:#ecc9b8}
+.stat.hl{background:var(--tape);border-color:var(--tape);color:#3e0903}
+.stat.hl .lab,.stat.hl .s{color:#610907}
+.note{margin-top:14px;font-size:12.5px;color:#f3dccf;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note:empty{display:none}
 .note button{background:none;border:0;color:var(--tape);text-decoration:underline;cursor:pointer;padding:4px 0;font-size:12.5px}
 /* Onglets */
@@ -111,7 +109,7 @@ tfoot td.num{font:400 20px/1 var(--display)}
 .row{display:grid;grid-template-columns:190px minmax(0,1fr) 56px;align-items:center;gap:14px;padding:2px 0}
 .bc>.row>span:first-child{font:400 16px/1.2 var(--serif)}
 .trk{height:26px;background:var(--lilac);border-radius:4px;overflow:hidden}
-.bar{display:block;height:100%;background:light-dark(#3a1450,#b98bd9);border-radius:4px}
+.bar{display:block;height:100%;background:light-dark(#610907,#d98a7a);border-radius:4px}
 .bar.t{background:var(--tape)}
 .rn{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px;color:var(--mute);text-align:right}
 .rn b{color:var(--ink);font:400 26px/1 var(--display)}
@@ -134,10 +132,10 @@ tfoot td.num{font:400 20px/1 var(--display)}
 .bc .tw{border:1px solid var(--line);border-radius:10px}
 .up{color:light-dark(#1b7a45,#7fd6a3);font-weight:500}.down{color:var(--hot);font-weight:500}
 /* Fenêtre de saisie */
-dialog{border:0;border-radius:12px;padding:0;max-width:720px;width:calc(100% - 32px);background:var(--card);color:var(--ink);overflow:hidden;box-shadow:0 24px 60px -20px rgba(58,20,80,.5)}
-dialog::backdrop{background:rgba(58,20,80,.4)}
+dialog{border:0;border-radius:12px;padding:0;max-width:720px;width:calc(100% - 32px);background:var(--card);color:var(--ink);overflow:hidden;box-shadow:0 24px 60px -20px rgba(62,9,3,.5)}
+dialog::backdrop{background:rgba(62,9,3,.4)}
 .dh{background:var(--plum);color:#fff;padding:24px 28px 20px}
-.dh h3{font-size:1.8rem;margin-top:6px}.dh .lab{color:#d9c6ea}
+.dh h3{font-size:1.8rem;margin-top:6px}.dh .lab{color:#ecc9b8}
 .db{padding:24px 28px;max-height:62vh;overflow-y:auto;overflow-x:hidden}
 .db h4{font:600 10.5px/1.2 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin:24px 0 14px;padding-top:16px;border-top:1px solid var(--line)}
 .db h4:first-child{margin-top:0;padding-top:0;border-top:0}
@@ -167,10 +165,10 @@ details.cg summary:hover{background:var(--bg)}
 details.cg summary span{font:400 13px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
 details.cg .grid{gap:14px 16px;padding:16px}
 .df{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
-.df .btn{color:var(--ink)}.df .btn.main{color:#2a1238}
-.btn.main:hover,.df .btn.main:hover,.empty .btn.main:hover{background:#3a1450;border-color:#3a1450;color:#fff}
-:root[data-theme=dark] .btn.main:hover,:root[data-theme=dark] .df .btn.main:hover{background:#f2ebf7;border-color:#f2ebf7;color:#2a1238}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.main:hover,:root:not([data-theme=light]) .df .btn.main:hover{background:#f2ebf7;border-color:#f2ebf7;color:#2a1238}}
+.df .btn{color:var(--ink)}.df .btn.main{color:#3e0903}
+.btn.main:hover,.df .btn.main:hover,.empty .btn.main:hover{background:#610907;border-color:#610907;color:#fff}
+:root[data-theme=dark] .btn.main:hover,:root[data-theme=dark] .df .btn.main:hover{background:#f9f6e5;border-color:#f9f6e5;color:#3e0903}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.main:hover,:root:not([data-theme=light]) .df .btn.main:hover{background:#f9f6e5;border-color:#f9f6e5;color:#3e0903}}
 .hint{font-size:.8rem;color:var(--mute)}
 .f input.other{margin-top:0}
 .check-wrap{display:grid;gap:7px;width:fit-content;max-width:100%}
@@ -187,8 +185,8 @@ footer .btn{color:var(--ink);min-height:36px;padding:0 16px;font-size:12px}
 /* Connexion */
 body.out main,body.out footer,body.out .stats,body.out .note,body.out header .tools{display:none}
 body:not(.out) #authView{display:none}
-#authView{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(58,20,80,.45);backdrop-filter:blur(3px)}
-.authc{max-width:440px;width:100%;margin:auto;padding:0;overflow:hidden;border-radius:12px;box-shadow:0 24px 60px -20px rgba(58,20,80,.5)}
+#authView{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(62,9,3,.45);backdrop-filter:blur(3px)}
+.authc{max-width:440px;width:100%;margin:auto;padding:0;overflow:hidden;border-radius:12px;box-shadow:0 24px 60px -20px rgba(62,9,3,.5)}
 .authc .dh h2{font-size:1.8rem;margin-top:6px;color:#fff}
 .authb{padding:22px 28px 24px}
 .authb>.hint{margin:0 0 16px}
@@ -219,7 +217,7 @@ body:not(.out) #authView{display:none}
 <header><div class="wrap">
   <div class="head">
     <div class="who">
-      <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="24" width="44" height="9" rx="1.5" fill="#ffd23f" transform="rotate(35 28 28)"/><rect x="6" y="24" width="44" height="9" rx="1.5" fill="#ffd23f" opacity=".85" transform="rotate(-35 28 28)"/></svg>
+      <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="24" width="44" height="9" rx="1.5" fill="#e3c3a0" transform="rotate(35 28 28)"/><rect x="6" y="24" width="44" height="9" rx="1.5" fill="#e3c3a0" opacity=".85" transform="rotate(-35 28 28)"/></svg>
       <div><div class="hsub">Suivi des candidatures</div><h1 id="name">Mon suivi</h1><div class="lab" id="kind"></div><div class="meta" id="meta"></div></div>
     </div>
     <div class="tools">
@@ -415,16 +413,21 @@ function setNote(){
     ? `Connecté·e : ${user?.email || ''}. Vos données sont liées à votre compte et ne sont visibles par aucun autre utilisateur.`
     : 'Mode démonstration : les données restent dans ce navigateur seulement. Exportez une sauvegarde de temps à autre.';
 }
+let loadErr = '';
+function loadFail(e){
+  console.error(e); loadErr = 'Impossible de charger vos données pour le moment.';
+  $('#note').innerHTML = `<span>${loadErr}</span><button data-g="reload">Réessayer</button>`;
+}
 async function loadCloud(){
-  mode = 'cloud'; loaded = false; profil = null; data = clean(); render();
+  loadErr = ''; mode = 'cloud'; loaded = false; profil = null; data = clean(); render();
   const p = await sb.from('profils').select('data').maybeSingle();
   const rows = [];
   for(let from = 0; ; from += 1000){
     const r = await sb.from('entrees').select('id,cat,data').order('id').range(from, from + 999);
-    if(r.error){ $('#note').textContent = 'Impossible de charger vos données. Rechargez la page.'; console.error(r.error); return; }
+    if(r.error){ loadFail(r.error); return; }
     rows.push(...r.data); if(r.data.length < 1000) break;
   }
-  if(p.error){ $('#note').textContent = 'Impossible de charger votre profil. Rechargez la page.'; console.error(p.error); return; }
+  if(p.error){ loadFail(p.error); return; }
   profil = p.data?.data || null;
   rows.forEach(r => { if(data[r.cat]) data[r.cat].push({...r.data, id:r.id}); });
   loaded = true; render();
@@ -432,7 +435,7 @@ async function loadCloud(){
 }
 
 /* ---------- Connexion ---------- */
-const ERR = [[/Invalid login credentials/i,'Courriel ou mot de passe incorrect.'], [/already registered|already been registered/i,'Un compte existe déjà avec ce courriel. Connectez-vous.'],
+const ERR = [[/Error sending/i,'Le courriel n’a pas pu être envoyé. Réessayez dans quelques minutes.'], [/Invalid login credentials/i,'Courriel ou mot de passe incorrect.'], [/already registered|already been registered/i,'Un compte existe déjà avec ce courriel. Connectez-vous.'],
   [/Email not confirmed/i,'Confirmez d’abord votre adresse : ouvrez le courriel de confirmation reçu.'], [/at least|weak|Password should/i,'Mot de passe trop faible : au moins 8 caractères.'],
   [/rate limit|too many|security purposes/i,'Trop de tentatives. Patientez quelques minutes.'], [/invalid.*email|Unable to validate email/i,'Adresse courriel invalide.'], [/fetch|network/i,'Connexion impossible. Vérifiez Internet.']];
 const frErr = e => (ERR.find(([r]) => r.test(e?.message || '')) || [0, e?.message || 'Erreur inattendue.'])[1];
@@ -760,7 +763,7 @@ $('#frm').addEventListener('submit', async e => {
   if(!p.nom){ $('#derr').textContent = 'Indiquez votre prénom et votre nom.'; return; }
   profil = p; dlg.close(); render(); toast('Profil enregistré'); await putProfil();
 }, true);
-$('#profBtn').onclick = () => { if(!loaded) return toast('Un instant, chargement…'); openProfil(false); };
+$('#profBtn').onclick = () => { if(!loaded) return toast(loadErr ? loadErr + ' Cliquez sur « Réessayer ».' : 'Un instant, chargement…'); openProfil(false); };
 $('#outBtn').onclick = () => logout();
 $('#printBtn').onclick = () => window.print();
 $('#dbody').addEventListener('click', e => { if(e.target.id === 'delAcc'){ dlg.close();
@@ -848,6 +851,7 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); 
 $('#year').onchange = e => { year = e.target.value; render(); };
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-g]'); if(!g) return;
+  if(g.dataset.g === 'reload') loadCloud();
   if(g.dataset.g === 'samples') samples();
   if(g.dataset.g === 'clearEx') ask('Retirer les exemples ?', 'Les entrées d’exemple seront supprimées. Vos propres entrées restent.', clearEx);
   if(g.dataset.g === 'fromLocal'){ try{ const o = JSON.parse(localStorage.getItem(LKEY)); ask('Ajouter à votre compte ?', 'Les entrées enregistrées dans ce navigateur seront copiées dans votre compte.', async () => { const k = await importData(o); try{ localStorage.removeItem(LKEY); }catch(_){} toast(`${k} entrée(s) ajoutée(s)`); }); }catch(_){} }
