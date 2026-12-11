@@ -23,7 +23,7 @@ header{background:var(--plum);color:#f9f6e5;padding:clamp(32px,5vw,52px) 0 32px}
 .logo{display:block;height:48px;width:auto}
 .brand .hsub{padding-left:16px;border-left:1px solid #ffffff33}
 header .lab{color:#ecc9b8;font-size:14px}
-header h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.1;margin:6px 0 4px}
+header h1{font-size:clamp(1.7rem,4vw,1.8rem);line-height:1.1;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.1em}
 header .hsub{font:italic 400 1.3rem/1.2 var(--display);color:var(--tape)}
 header .meta{font-size:12.5px;color:#ecc9b8;margin-top:6px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
