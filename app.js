@@ -1,4 +1,4 @@
-/* Suivi des candidatures : logique de l'application */
+/* Suivi des auditions : logique de l'application */
 
 /* Étiquettes des cellules pour les tableaux empilés sur petit écran */
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent.replace(/[↑↓]/g,'')||''}}).observe(document,{childList:true,subtree:true});
@@ -190,7 +190,7 @@ const AUTH = {
 };
 function showAuth(v, msg){
   document.body.classList.add('out'); const a = AUTH[v];
-  $('#authView').innerHTML = `<div class="card authc"><div class="dh"><div class="lab">Suivi des candidatures</div><h2 id="authT">${a.t}</h2></div><div class="authb">${a.p ? `<p class="hint">${a.p}</p>` : ''}
+  $('#authView').innerHTML = `<div class="card authc"><div class="dh"><img class="logo" src="logo.svg" alt="Book It" width="113" height="36" style="height:36px;margin-bottom:12px"><h2 id="authT">${a.t}</h2></div><div class="authb">${a.p ? `<p class="hint">${a.p}</p>` : ''}
     <form id="authF" data-v="${v}" novalidate><div class="grid" style="grid-template-columns:1fr">
     ${a.f.includes('email') ? '<div class="f"><label for="a_email">Courriel</label><input id="a_email" type="email" autocomplete="email" required></div>' : ''}
     ${a.f.includes('pass') ? `<div class="f"><label for="a_pass">Mot de passe</label><input id="a_pass" type="password" minlength="8" autocomplete="${v === 'connexion' ? 'current-password' : 'new-password'}" required>${v !== 'connexion' ? '<span class="hint">Au moins 8 caractères.</span>' : ''}</div>` : ''}
@@ -250,7 +250,7 @@ function renderHead(){
   $('#name').textContent = p.nom || 'Mon suivi';
   $('#kind').textContent = p.titre || ''; $('#kind').hidden = !p.titre;
   $('#meta').textContent = [p.agence ? 'Agence : ' + p.agence : '', p.unions, p.ville].filter(Boolean).join(' · ');
-  document.title = p.nom ? `Suivi · ${p.nom}` : 'Suivi des auditions';
+  document.title = p.nom ? `Book It · ${p.nom}` : 'Book It';
   const ys = new Set([String(new Date().getFullYear())]);
   ORDER.forEach(c => data[c].forEach(r => { const d = r[CATS[c].dk]; if(d) ys.add(d.slice(0,4)); }));
   const sel = $('#year');
