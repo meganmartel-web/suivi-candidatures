@@ -1,13 +1,19 @@
 <!DOCTYPE html>
 <html lang="fr"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3e0903">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Suivi des auditions">
 <title>Suivi des auditions</title>
-<meta name="claude:search" content="Application de suivi des candidatures pour actrices et acteurs, avec statistiques et exportation des données.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>
+/* Polices et mesures reprises du fichier d'origine (DM Sans, DM Serif Display, DM Serif Text).
+   Couleurs : bordeaux #3e0903, rouge tapis #811306, champagne #e3c3a0, crème #f9f6e5. */
 :root{color-scheme:light;
   --bg:#e3c3a0;--card:#f9f6e5;--ink:#3e0903;
   --mute:#6e4a3a;--line:#dcc6a4;--lilac:#efdcc2;
@@ -209,6 +215,138 @@ body:not(.out) #authView{display:none}
   .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font:600 9.5px/1.6 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
   .stack td:empty{display:none}.stack .acts{align-items:flex-start}
 }
+/* ================= VERSION MOBILE (écrans de 760 px et moins) ================= */
+.fab,.tab .ts,.tab .bi,.mlist{display:none}
+@media print{.fab,.mlist{display:none!important}body{padding-bottom:0!important}}
+@media(max-width:760px){
+  :root{--nav-h:64px;--safe-b:env(safe-area-inset-bottom,0px)}
+  html{-webkit-text-size-adjust:100%}
+  body{font-size:15px;padding-bottom:calc(var(--nav-h) + var(--safe-b) + 24px);-webkit-tap-highlight-color:transparent}
+  body.out{padding-bottom:0}
+  .wrap{padding:0 16px}
+  input,select,textarea{font-size:16px!important}
+  /* En-tête compact */
+  header{padding:calc(env(safe-area-inset-top,0px) + 20px) 0 18px}
+  .head{flex-direction:column;align-items:stretch;gap:14px}
+  .who{gap:14px}.who svg{width:40px;height:40px}
+  header h1{font-size:clamp(1.45rem,7vw,2rem);margin:4px 0 2px}
+  header .hsub{font-size:1.05rem}
+  header .lab{font-size:11px}
+  header .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  header select{grid-column:1/-1;width:100%;min-height:44px}
+  header .tools .btn{min-height:44px;padding:0 12px}
+  .local header .tools .btn{grid-column:1/-1}
+  /* Chiffres clés : trois compteurs, puis tournages et cachets en bandes */
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
+  .stat{padding:10px 12px}
+  .stat .lab{font-size:9px;letter-spacing:.1em}
+  .stat .n{font-size:1.7rem;margin-top:4px}
+  .stat .s{font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
+  .stat:nth-child(n+4){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:12px 14px}
+  .stat:nth-child(n+4) .lab{grid-column:1;grid-row:1;font-size:9.5px;letter-spacing:.14em}
+  .stat:nth-child(n+4) .s{grid-column:1;grid-row:2;margin-top:3px}
+  .stat:nth-child(n+4) .n{grid-column:2;grid-row:1/3;margin:0}
+  /* Navigation en bas de l'écran */
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+    background:var(--plum);border:0;padding:0 0 var(--safe-b);overflow:visible;box-shadow:0 -10px 30px -12px rgba(62,9,3,.5)}
+  .tab{height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-top:3px solid transparent;
+    color:#ecc9b8;font-size:9.5px;letter-spacing:.08em;padding:0 2px}
+  .tab:hover{color:#f9f6e5}
+  .tab[aria-selected=true]{color:#f9f6e5;border-top-color:var(--tape);border-bottom:0;background:rgba(249,246,229,.07)}
+  .tab .c{margin:0;background:rgba(249,246,229,.14);color:#f9f6e5}
+  .tab[aria-selected=true] .c{background:var(--tape);color:var(--plum)}
+  .tab.bil{margin-left:0}
+  .tab .tl{display:none}.tab .ts{display:inline}
+  .tab .bi{display:inline-flex;align-items:center;justify-content:center;height:19px}
+  /* Bouton flottant « + » */
+  body.can-add .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(var(--nav-h) + var(--safe-b) + 16px);z-index:41;width:58px;height:58px;
+    border-radius:50%;border:0;padding:0 0 4px;background:var(--accent);color:#f9f6e5;font:300 34px/1 var(--sans);cursor:pointer;box-shadow:0 12px 24px -8px rgba(62,9,3,.6)}
+  .fab:hover{background:#610907}
+  .fab:active{transform:scale(.95)}
+  body.out .fab{display:none!important}
+  /* En-tête de section et filtres */
+  .phead{flex-direction:column;align-items:stretch;margin:22px 0 14px;gap:12px}
+  .phead h2{font-size:1.9rem}
+  .phead p{font-size:13.5px}
+  .filters{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .filters input{width:100%;grid-column:1/-1}
+  .filters input,.filters select{min-height:46px;width:100%}
+  .filters .btn.main{display:none}
+  /* Fiches */
+  .mcards{display:grid;gap:12px}
+  .mc-card{padding:16px;border-radius:14px;box-shadow:0 14px 30px -22px rgba(62,9,3,.5)}
+  .c-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;color:var(--mute)}
+  .c-title{font:400 1.35rem/1.2 var(--serif);margin:8px 0 2px}
+  .c-role{font-size:13.5px;color:var(--mute)}
+  .mc-card .tags{margin-top:10px;gap:5px}
+  .c-info{display:grid;margin:12px 0 0}
+  .c-info div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .c-info dt{color:var(--mute);font-size:12px;padding-top:1px}
+  .c-info dd{margin:0;overflow-wrap:anywhere}
+  .c-info dd .pill{margin-top:4px}
+  .mc-card a{color:inherit;text-decoration:none;border-bottom:1px solid var(--accent)}
+  .c-contacts{margin-top:10px;border:1px solid var(--line);border-radius:10px}
+  .c-contacts summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;font:600 10.5px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  .c-contacts summary::-webkit-details-marker{display:none}
+  .c-contacts summary::after{content:"+";margin-left:auto;font:400 20px/1 var(--sans);color:var(--hot)}
+  .c-contacts[open]>summary::after{content:"–"}
+  .cx{padding:10px 14px;border-top:1px solid var(--line);font-size:13.5px}
+  .cx b{display:block;font:600 9.5px/1.3 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  .cx .cn{display:block;font-weight:500}
+  .cx .cl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;overflow-wrap:anywhere}
+  .c-notes{margin:12px 0 0;padding:10px 12px;background:var(--lilac);border-radius:8px;font-size:13.5px;white-space:pre-line}
+  .c-acts{display:flex;gap:8px;margin-top:14px}
+  .c-acts .ico{min-height:44px;font-size:13.5px;padding:0 14px;flex:1}
+  .c-acts .ico.mv{flex:1.4;font-weight:600}
+  .c-acts .ico.x{flex:0 0 44px;padding:0;border:1px solid var(--line);font-size:16px}
+  .total-bar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--plum);color:#f9f6e5;border-radius:12px;padding:14px 16px}
+  .total-bar .lab{color:#ecc9b8}
+  .total-bar strong{font:400 1.6rem/1 var(--display);white-space:nowrap}
+  .mcards>.empty{background:var(--card);border-radius:14px}
+  /* Fenêtre de saisie plein écran */
+  #dlg{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:100%;max-height:100dvh;margin:0;border-radius:0}
+  #dlg[open]{display:flex;flex-direction:column}
+  #frm{display:flex;flex-direction:column;height:100%;min-height:0}
+  #dlg .dh{padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 14px;flex:none}
+  #dlg .dh h3{font-size:1.5rem}
+  #dlg .db{flex:1;max-height:none;padding:18px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #dlg .df{flex:none}
+  .df{padding:12px 18px calc(12px + var(--safe-b));background:var(--card)}
+  .df .btn{flex:1;min-height:50px;font-size:15px}
+  #derr{flex-basis:100%;margin:0!important}#derr:empty{display:none}
+  .grid{grid-template-columns:1fr}
+  .f input,.f select,.f textarea{min-height:48px}
+  .chk{min-height:48px}
+  .check-wrap{width:auto}.check-wrap .hint{width:auto;min-width:0}
+  details.cg summary{padding:15px 16px}
+  details.cg .grid{padding:14px}
+  /* Pied de page */
+  footer.wrap{margin:32px auto 24px;width:calc(100% - 32px);flex-direction:column;align-items:stretch;padding:18px}
+  footer #store{max-width:none}
+  footer .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  footer .tools .btn{min-height:44px;white-space:normal;text-align:center;line-height:1.2;padding:6px 10px}
+  .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 90px);max-width:calc(100% - 32px);text-align:center}
+  /* Bilan sur petit écran */
+  .bc{padding:18px 16px;border-radius:14px}
+  .bc h3{font-size:1.35rem}
+  .bc>.row{grid-template-columns:96px minmax(0,1fr) 34px;gap:10px}
+  .bc>.row>span:first-child{font-size:14px}
+  .bc>.row .rn b{font-size:22px}
+  .tiles{grid-template-columns:1fr 1fr}
+  .tile{padding:12px 14px}
+  .tile strong{font-size:1.2rem;white-space:normal;overflow-wrap:anywhere}
+  .mc{height:150px}
+  .ml{font-size:9.5px}
+  .mlist{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12.5px;color:var(--mute)}
+  .mlist b{color:var(--ink);font-weight:500}
+  .rates{grid-template-columns:1fr}
+  .rates .row{grid-template-columns:minmax(0,1.4fr) minmax(40px,1fr) auto}
+  .bc .tw table{font-size:12.5px}
+  .bc .tw table:not(.stack) th,.bc .tw table:not(.stack) td{padding:10px 8px}
+  .bc .tw table:not(.stack) th{letter-spacing:.06em;white-space:normal;line-height:1.3;font-size:9.5px}
+  .stack td{padding-inline-start:124px}
+  .stack td::before{width:104px;margin-inline-start:-110px;letter-spacing:.1em}
+}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent.replace(/[↑↓]/g,'')||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header><div class="wrap">
@@ -226,6 +364,7 @@ body:not(.out) #authView{display:none}
   <div class="stats" id="stats"></div>
   <div class="note" id="note">Chargement de vos données…</div>
 </div></header>
+<button type="button" class="fab" id="fab" aria-label="Nouveau projet">+</button>
 <div id="authView" role="dialog" aria-modal="true" aria-labelledby="authT"></div>
 <main class="wrap">
   <div class="tabs" role="tablist" id="tabs"></div>
@@ -278,7 +417,7 @@ let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classLi
 /* ---------- État ---------- */
 let profil = null;
 let data = {recues:[], envoyees:[], selections:[]};
-let mode = 'wait', col = null, loaded = false, onboarded = false, dl = null, readOnly = false;
+let mode = 'wait', col = null, loaded = false, onboarded = false, readOnly = false;
 const LKEY = 'suivi-comediens-v1';
 const clean = d => ({recues:[...(d?.recues||[])], envoyees:[...(d?.envoyees||[])], selections:[...(d?.selections||[])]});
 function money(n){ const c = profil?.devise || 'CAD'; try{ return (Number(n)||0).toLocaleString('fr-CA',{style:'currency',currency:c}); }catch(e){ return (Number(n)||0).toFixed(2)+' '+c; } }
@@ -522,9 +661,12 @@ function renderHead(){
     <div class="stat"><div class="lab">Tournages à venir</div><div class="n">${up.length}</div><div class="s">${up[0] ? `Prochain : ${fdate(up[0].debut)} · ${esc(up[0].production)}` : 'Aucun prévu'}</div></div>
     <div class="stat hl"><div class="lab">Cachets</div><div class="n">${money(tot)}</div><div class="s">${money(paid)} reçus · ${money(tot-paid)} à recevoir</div></div>`;
 }
+const SHORT = {recues:'Projets', envoyees:'Candidatures', selections:'Rôles'};
+const BICON = '<svg width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="6.5" y="3.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="12" y="0" width="3" height="13" rx="1" fill="currentColor"/></svg>';
 function renderTabs(){
-  $('#tabs').innerHTML = ORDER.map(c => `<button class="tab" role="tab" aria-selected="${c===current}" data-cat="${c}">${CATS[c].tab}<span class="c">${data[c].filter(r => inYear(c,r)).length}</span></button>`).join('')
-    + `<button class="tab bil" role="tab" aria-selected="${current==='bilan'}" data-cat="bilan">Bilan</button>`;
+  $('#tabs').innerHTML = ORDER.map(c => `<button class="tab" role="tab" aria-selected="${c===current}" data-cat="${c}"><span class="tl">${CATS[c].tab}</span><span class="ts">${SHORT[c]}</span><span class="c">${data[c].filter(r => inYear(c,r)).length}</span></button>`).join('')
+    + `<button class="tab bil" role="tab" aria-selected="${current==='bilan'}" data-cat="bilan">Bilan<span class="c bi">${BICON}</span></button>`;
+  document.body.classList.toggle('can-add', current === 'recues' && loaded && !readOnly);
 }
 function cell(cat,k,r){
   const v = r[k];
@@ -566,32 +708,85 @@ function rowsFor(cat){
     return asc ? String(val(a)).localeCompare(String(val(b)),'fr') : String(val(b)).localeCompare(String(val(a)),'fr'); });
 }
 const EMPTY = {recues:'Ajoutez un premier projet avec « + Nouveau projet ».', envoyees:'Les candidatures arrivent ici quand vous cliquez sur « → Envoyée » dans Projets.', selections:'Les rôles arrivent ici quand vous cliquez sur « → Rôle obtenu » dans Candidatures.'};
+const EMPTY_M = {recues:'Ajoutez un premier projet avec le bouton « + » en bas de l’écran.', envoyees:'Les candidatures arrivent ici quand vous touchez « → Envoyée » dans Projets.', selections:'Les rôles arrivent ici quand vous touchez « → Rôle obtenu » dans Candidatures.'};
+/* Version mobile : fiches au lieu du tableau sur les petits écrans */
+const MQ = matchMedia('(max-width:760px)');
+const DLAB = {recues:'Reçu le', envoyees:'Envoyée le', selections:'Confirmé le'};
+const SORTS = {
+  recues:[['dateRecue',0,'Plus récents'],['dateRecue',1,'Plus anciens'],['echeance',1,'Échéance'],['production',1,'Projet (A → Z)'],['statut',1,'Statut']],
+  envoyees:[['dateEnvoi',0,'Plus récentes'],['dateEnvoi',1,'Plus anciennes'],['production',1,'Projet (A → Z)'],['statut',1,'Statut']],
+  selections:[['dateConfirmation',0,'Plus récents'],['dateConfirmation',1,'Plus anciens'],['debut',1,'Date de tournage'],['cachet',0,'Cachet le plus élevé'],['paiement',1,'Paiement'],['production',1,'Projet (A → Z)']]};
+function sortSelect(cat){
+  const s = sortS[cat], cur = `${s.k}|${s.asc ? 1 : 0}`, opts = SORTS[cat];
+  const known = opts.some(([k,a]) => `${k}|${a}` === cur);
+  return `<select data-so="${cat}" aria-label="Trier">${known ? '' : `<option value="${esc(cur)}" selected>Tri : ${esc(COL[s.k] || s.k)}</option>`}${opts.map(([k,a,l]) => `<option value="${k}|${a}" ${`${k}|${a}` === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+}
+function mcard(cat, r, ro){
+  const st = r[CATS[cat].sk], id = esc(r.id);
+  const role = [r.role, r.typeRole].filter(Boolean).map(esc).join(' · ');
+  const aud = cat === 'envoyees' ? '' : r.audition;
+  const tags = [typeOf(r) ? `<span class="pill">${esc(typeOf(r))}</span>` : '', unionOf(r) ? `<span class="pill">${esc(unionOf(r))}</span>` : '', aud ? `<span class="pill">${esc(aud)}</span>` : '',
+    r.remunere === true ? `<span class="pill ok">Rémunéré${r.cachet !== '' && r.cachet != null && cat !== 'selections' ? ' · ' + money(r.cachet) : ''}</span>` : r.remunere === false && cat === 'recues' ? '<span class="pill no">Non rémunéré</span>' : '',
+    r.deplacements === true ? '<span class="pill ok">Dépl. couverts</span>' : ''].join('');
+  const info = [], add = (l, v) => { if(v) info.push(`<div><dt>${l}</dt><dd>${v}</dd></div>`); };
+  if(cat === 'recues'){ add('Échéance', fdate(r.echeance)); add('Tournage prévu', [r.debut ? fdate(r.debut) : '', r.lieu].filter(Boolean).map(esc).join(' · ')); }
+  if(cat === 'envoyees'){ add('Audition', esc(r.moyen)); add('Personne-ressource', esc(r.contact)); }
+  if(cat === 'selections'){
+    if(r.debut){ const s = shootState(r), det = [r.heure ? r.heure.replace(':',' h ') : '', r.lieu].filter(Boolean).map(esc).join(' · ');
+      add('Tournage', `${fdate(r.debut)}${r.fin && r.fin !== r.debut ? ' → ' + fdate(r.fin) : ''}${det ? '<br>' + det : ''}<br><span class="pill ${s.c}">${s.l}</span>`); }
+    else add('Tournage', '<span class="pill">Date à confirmer</span>');
+    add('Cachet', r.cachet !== '' && r.cachet != null ? `<strong>${money(r.cachet)}</strong>` : '');
+    add('Facture', [esc(r.facture), r.datePaiement ? `${r.paiement === 'Payé' ? 'payée' : 'paiement prévu'} le ${fdate(r.datePaiement)}` : ''].filter(Boolean).join(' · '));
+  }
+  add('Réalisation', r.realisateurNom || r.realisateurCourriel ? `${esc(r.realisateurNom || '')}${r.realisateurCourriel ? ` <a href="mailto:${esc(r.realisateurCourriel)}">${r.realisateurNom ? '✉ Écrire' : esc(r.realisateurCourriel)}</a>` : ''}` : '');
+  add('Scénario', esc(r.scenariste));
+  const cs = ALLC.filter(f => hasC(r[f.k])).map(f => { const o = r[f.k];
+    const links = [o.tel ? `<a href="tel:${esc(o.tel.replace(/[^\d+]/g,''))}">☎ ${esc(o.tel)}</a>` : '', o.courriel ? `<a href="mailto:${esc(o.courriel)}">✉ ${esc(o.courriel)}</a>` : ''].join('');
+    return `<div class="cx"><b>${f.l}</b><span class="cn">${esc([o.nom, o.entreprise].filter(Boolean).join(' · ') || '—')}</span>${links ? `<span class="cl">${links}</span>` : ''}${o.adresse ? `<span class="cl">${esc(o.adresse)}</span>` : ''}${o.autre ? `<span class="cl">${esc(o.autre)}</span>` : ''}</div>`; });
+  if(r.source) cs.unshift(`<div class="cx"><b>Reçu de</b><span class="cn">${esc(r.source)}</span></div>`);
+  let mv = '';
+  if(!ro && cat === 'recues' && !['Candidature envoyée','Décliné'].includes(r.statut)) mv = `<button class="ico mv" data-act="toEnv" data-id="${id}">→ Envoyée</button>`;
+  if(!ro && cat === 'envoyees' && r.statut !== 'Rôle obtenu') mv = `<button class="ico mv" data-act="toSel" data-id="${id}">→ Rôle obtenu</button>`;
+  return `<article class="card mc-card">
+    <div class="c-top"><span>${DLAB[cat]} ${fdate(r[CATS[cat].dk])}</span>${st ? `<span class="pill ${pillClass(st)}">${esc(st)}</span>` : ''}</div>
+    <h3 class="c-title">${esc(r.production) || 'Sans titre'}</h3>${role ? `<div class="c-role">${role}</div>` : ''}
+    ${tags ? `<div class="tags">${tags}</div>` : ''}${info.length ? `<dl class="c-info">${info.join('')}</dl>` : ''}
+    ${cs.length ? `<details class="c-contacts"><summary>Contacts (${cs.length})</summary>${cs.join('')}</details>` : ''}
+    ${r.notes ? `<p class="c-notes">${esc(r.notes)}</p>` : ''}
+    ${ro ? '' : `<div class="c-acts">${mv}<button class="ico" data-act="edit" data-id="${id}">Modifier</button><button class="ico x" data-act="del" data-id="${id}" aria-label="Supprimer">✕</button></div>`}
+  </article>`;
+}
 function renderPanel(cat){
-  const cfg = CATS[cat], rows = rowsFor(cat), s = sortS[cat], ro = readOnly || !loaded;
-  const head = cfg.cols.map(k => `<th data-sort="${k}" class="${s.k===k ? 'on'+(s.asc?' asc':'') : ''}">${COL[k]}</th>`).join('') + '<th class="nc"></th>';
-  let body;
+  const cfg = CATS[cat], rows = rowsFor(cat), s = sortS[cat], ro = readOnly || !loaded, m = MQ.matches;
+  let empty = '';
   if(!rows.length){
     const none = !data[cat].length, first = none && !ORDER.some(c => data[c].length);
-    body = `<tr><td colspan="${cfg.cols.length+1}"><div class="empty"><h3>${none ? 'Rien pour l’instant' : 'Aucun résultat'}</h3>${none ? EMPTY[cat] : 'Essayez une autre recherche, un autre statut ou une autre année.'}
-      ${first && loaded && !readOnly ? '<br><button class="btn" data-g="samples">Voir avec des exemples</button>' : ''}</div></td></tr>`;
-  }else body = rows.map(r => {
-    let mv = '';
-    if(!ro && cat === 'recues' && !['Candidature envoyée','Décliné'].includes(r.statut)) mv = `<button class="ico mv" data-act="toEnv" data-id="${esc(r.id)}" title="Copier dans les candidatures envoyées">→ Envoyée</button>`;
-    if(!ro && cat === 'envoyees' && r.statut !== 'Rôle obtenu') mv = `<button class="ico mv" data-act="toSel" data-id="${esc(r.id)}" title="Copier dans les rôles obtenus">→ Rôle obtenu</button>`;
-    return `<tr>${cfg.cols.map(k => cell(cat,k,r)).join('')}<td><div class="acts">${ro ? '' : `<div class="ar"><button class="ico" data-act="edit" data-id="${esc(r.id)}">Modifier</button><button class="ico x" data-act="del" data-id="${esc(r.id)}" aria-label="Supprimer">✕</button></div>`}${mv}</div></td></tr>`;
-  }).join('');
-  let foot = '';
-  if(cat === 'selections' && rows.length){
-    const i = cfg.cols.indexOf('cachet');
-    foot = `<tfoot><tr><td colspan="${i}">Total des cachets affichés</td><td class="num">${money(rows.reduce((a,r) => a + (Number(r.cachet)||0), 0))}</td><td colspan="${cfg.cols.length-i}"></td></tr></tfoot>`;
+    empty = `<div class="empty"><h3>${none ? 'Rien pour l’instant' : 'Aucun résultat'}</h3>${none ? (m ? EMPTY_M : EMPTY)[cat] : 'Essayez une autre recherche, un autre statut ou une autre année.'}
+      ${first && loaded && !readOnly ? '<br><button class="btn" data-g="samples">Voir avec des exemples</button>' : ''}</div>`;
+  }
+  const total = cat === 'selections' && rows.length ? money(rows.reduce((a,r) => a + (Number(r.cachet)||0), 0)) : '';
+  let list;
+  if(m){
+    list = `<div class="mcards">${total ? `<div class="total-bar"><span class="lab">Total des cachets affichés</span><strong>${total}</strong></div>` : ''}${rows.length ? rows.map(r => mcard(cat, r, ro)).join('') : empty}</div>`;
+  }else{
+    const head = cfg.cols.map(k => `<th data-sort="${k}" class="${s.k===k ? 'on'+(s.asc?' asc':'') : ''}">${COL[k]}</th>`).join('') + '<th class="nc"></th>';
+    const body = !rows.length ? `<tr><td colspan="${cfg.cols.length+1}">${empty}</td></tr>` : rows.map(r => {
+      let mv = '';
+      if(!ro && cat === 'recues' && !['Candidature envoyée','Décliné'].includes(r.statut)) mv = `<button class="ico mv" data-act="toEnv" data-id="${esc(r.id)}" title="Copier dans les candidatures envoyées">→ Envoyée</button>`;
+      if(!ro && cat === 'envoyees' && r.statut !== 'Rôle obtenu') mv = `<button class="ico mv" data-act="toSel" data-id="${esc(r.id)}" title="Copier dans les rôles obtenus">→ Rôle obtenu</button>`;
+      return `<tr>${cfg.cols.map(k => cell(cat,k,r)).join('')}<td><div class="acts">${ro ? '' : `<div class="ar"><button class="ico" data-act="edit" data-id="${esc(r.id)}">Modifier</button><button class="ico x" data-act="del" data-id="${esc(r.id)}" aria-label="Supprimer">✕</button></div>`}${mv}</div></td></tr>`;
+    }).join('');
+    let foot = '';
+    if(total){ const i = cfg.cols.indexOf('cachet');
+      foot = `<tfoot><tr><td colspan="${i}">Total des cachets affichés</td><td class="num">${total}</td><td colspan="${cfg.cols.length-i}"></td></tr></tfoot>`; }
+    list = `<div class="card tw"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`;
   }
   return `<section data-cat="${cat}"><div class="phead"><div><div class="lab">${cfg.kicker}</div><h2>${cfg.title}</h2><p>${cfg.intro}</p></div>
     <div class="filters">${cat === 'recues' && !ro ? '<button class="btn main" data-act="add">+ Nouveau projet</button>' : ''}
       <input type="search" placeholder="Rechercher…" value="${esc(query[cat])}" data-q="${cat}" aria-label="Rechercher">
-      <select data-sf="${cat}" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>${cfg.st.map(o => `<option ${sfilt[cat]===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
-    <div class="card tw"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div></section>`;
+      <select data-sf="${cat}" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>${cfg.st.map(o => `<option ${sfilt[cat]===o?'selected':''}>${o}</option>`).join('')}</select>${m ? sortSelect(cat) : ''}</div></div>
+    ${list}</section>`;
 }
-
 /* ---------- Bilan ---------- */
 function dossiers(y){
   const R = data.recues.filter(r => inYear('recues',r,y)), E = data.envoyees.filter(r => inYear('envoyees',r,y)), S = data.selections.filter(r => inYear('selections',r,y));
@@ -620,7 +815,7 @@ function renderBilan(){
     <div class="tiles"><div class="tile"><span class="lab">Total</span><strong>${money(tot)}</strong></div><div class="tile"><span class="lab">Payé</span><strong>${money(paye)}</strong></div>
     <div class="tile"><span class="lab">À recevoir</span><strong>${money(tot-paye)}</strong></div><div class="tile"><span class="lab">Cachet moyen</span><strong>${money(avec.length ? tot/avec.length : 0)}</strong></div></div>
     <div class="sub">Cachets par ${year === 'all' ? 'année' : 'mois'} de confirmation</div>
-    ${cols.length && tot ? `<div class="mc" role="img" aria-label="Cachets par période">${cols.map(c => `<div class="mcol" title="${c.l} : ${money(c.v)}"><span class="marea"><span class="mbar" style="height:${c.v/mc*100}%"></span></span><span class="ml">${c.l}</span></div>`).join('')}</div>` : '<p class="bn">Aucun cachet pour cette période.</p>'}</article>`;
+    ${cols.length && tot ? `<div class="mc" role="img" aria-label="Cachets par période">${cols.map(c => `<div class="mcol" title="${c.l} : ${money(c.v)}"><span class="marea"><span class="mbar" style="height:${c.v/mc*100}%"></span></span><span class="ml">${c.l}</span></div>`).join('')}</div><div class="mlist">${cols.filter(c => c.v).map(c => `<span>${c.l} : <b>${money(c.v)}</b></span>`).join('')}</div>` : '<p class="bn">Aucun cachet pour cette période.</p>'}</article>`;
   const dims = [['Type de projet', d => typeOf(d.src)], ['Type de rôle', d => d.src.typeRole], ['Union', d => unionOf(d.src)], ['Audition', d => d.src.audition]];
   const envs = D.filter(d => d.env);
   const blocs = dims.map(([nom,get]) => { const g = {};
@@ -816,9 +1011,8 @@ async function importData(obj){
   return n;
 }
 async function giveFile(name, text){
-  if(!window.claude){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: name.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/json'}));
-    a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Fichier téléchargé'); return; }
-  if(dl){ try{ await dl.save({filename:name, data:text}); toast('Fichier prêt'); return; }catch(e){ if(e?.name === 'AbortError') return; } }
+  try{ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: name.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/json'}));
+    a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Fichier téléchargé'); return; }catch(e){}
   $('#xt').textContent = name; $('#xa').value = text; $('#txt').showModal();
 }
 $('#xclose').onclick = () => $('#txt').close();
@@ -844,7 +1038,10 @@ $('#impFile').onchange = e => {
 };
 
 /* ---------- Événements ---------- */
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; current = b.dataset.cat; renderTabs(); renderPanels(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; current = b.dataset.cat; renderTabs(); renderPanels();
+  if(MQ.matches){ const top = $('main').getBoundingClientRect().top + scrollY - 8; if(scrollY > top) scrollTo({top}); } });
+$('#fab').onclick = () => { if(!loaded || readOnly) return toast('Un instant, chargement…'); openForm('recues'); };
+MQ.addEventListener ? MQ.addEventListener('change', () => renderPanels()) : MQ.addListener(() => renderPanels());
 $('#year').onchange = e => { year = e.target.value; render(); };
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-g]'); if(!g) return;
@@ -869,7 +1066,8 @@ $('#panels').addEventListener('input', e => {
   const c = e.target.dataset.q; if(!c) return; query[c] = e.target.value; const pos = e.target.selectionStart; renderPanels();
   const el = document.querySelector(`[data-q="${c}"]`); el.focus(); el.setSelectionRange(pos, pos);
 });
-$('#panels').addEventListener('change', e => { if(e.target.dataset.sf){ sfilt[e.target.dataset.sf] = e.target.value; renderPanels(); } });
+$('#panels').addEventListener('change', e => { if(e.target.dataset.sf){ sfilt[e.target.dataset.sf] = e.target.value; renderPanels(); }
+  if(e.target.dataset.so){ const [k,a] = e.target.value.split('|'); sortS[e.target.dataset.so] = {k, asc: a === '1'}; renderPanels(); } });
 
 if(!(CFG.url && CFG.key)) document.body.classList.add('local');
 render(); init();
