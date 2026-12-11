@@ -284,7 +284,7 @@ function cell(cat,k,r){
       const tags = [unionOf(r) ? `<span class="pill">${esc(unionOf(r))}</span>` : '', r.audition ? `<span class="pill">${esc(r.audition)}</span>` : '',
         r.remunere === true ? `<span class="pill ok">Rémunéré${r.cachet !== '' && r.cachet != null ? ' · ' + money(r.cachet) : ''}</span>` : r.remunere === false && cat === 'recues' ? '<span class="pill no">Non rémunéré</span>' : '',
         r.deplacements === true ? '<span class="pill ok">Dépl. couverts</span>' : ''].join('');
-      return `<td class="prod">${esc(r.production)}${role ? `<small>${role}</small>` : ''}${real}${prevu ? `<small>Tournage prévu : ${prevu}</small>` : ''}${tags ? `<span class="tags">${tags}</span>` : ''}</td>`;
+      return `<td class="prod">${esc(r.production)}${role ? `<small class="rl">${role}</small>` : ''}${real}${prevu ? `<small>Tournage prévu : ${prevu}</small>` : ''}${tags ? `<span class="tags">${tags}</span>` : ''}</td>`;
     }
     case 'statut': case 'paiement': return `<td>${v ? `<span class="pill ${pillClass(v)}">${esc(v)}</span>` : ''}</td>`;
     case 'cachet': return `<td class="num">${v !== '' && v != null ? money(v) : ''}</td>`;

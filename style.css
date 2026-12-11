@@ -1,11 +1,11 @@
-/* Polices et mesures reprises du fichier d'origine (DM Sans, DM Serif Display, DM Serif Text).
+/* Police : Jost partout (titres, texte et chiffres).
    Couleurs : bordeaux #3e0903, rouge tapis #811306, champagne #e3c3a0, crème #f9f6e5. */
 :root{color-scheme:light;
   --bg:#e3c3a0;--card:#f9f6e5;--ink:#3e0903;
   --mute:#6e4a3a;--line:#dcc6a4;--lilac:#efdcc2;
   --plum:#3e0903;--tape:#e3c3a0;--accent:#811306;--field:#fffdf7;--ok:#dde5c4;--warn:#f6dcc0;
   --hot:#b3261e;--shadow:0 24px 50px -30px rgba(62,9,3,.45);
-  --display:"DM Serif Display",Georgia,serif;--serif:"DM Serif Text",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif}
+  --display:"Jost",system-ui,sans-serif;--serif:"Jost",system-ui,sans-serif;--sans:"Jost",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -335,3 +335,19 @@ body:not(.out) #authView{display:none}
   .stack td{padding-inline-start:124px}
   .stack td::before{width:104px;margin-inline-start:-110px;letter-spacing:.1em}
 }
+/* ================= TYPOGRAPHIE JOST ================= */
+/* Titres et chiffres : Jost medium */
+h1,h2,h3{font-weight:500;letter-spacing:-.01em}
+header h1{font-weight:600}
+.stat .n,.tile strong,.rn b,tfoot td.num,.total-bar strong{font-weight:500;letter-spacing:-.01em}
+td.prod,.c-title,.bc>.row>span:first-child{font-weight:500}
+/* Italique : slogan, personnages, notes et explications */
+header .hsub{font-weight:400;font-style:italic}
+.rl,.c-role{font-style:italic}
+td.notes,.c-notes{font-style:italic}
+.bn,.hint,.tile small,.empty{font-style:italic}
+.empty h3{font-style:italic;font-weight:400}
+.empty .btn{font-style:normal}
+/* Capitales : boutons d'action, comme les onglets et les étiquettes */
+.btn{text-transform:uppercase;letter-spacing:.1em;font-size:12px}
+.df .btn{font-size:12.5px}
