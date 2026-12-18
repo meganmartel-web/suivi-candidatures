@@ -675,6 +675,13 @@ $('#panels').addEventListener('input', e => {
 $('#panels').addEventListener('change', e => { if(e.target.dataset.sf){ sfilt[e.target.dataset.sf] = e.target.value; renderPanels(); }
   if(e.target.dataset.so){ const [k,a] = e.target.value.split('|'); sortS[e.target.dataset.so] = {k, asc: a === '1'}; renderPanels(); } });
 
+/* ---------- Version installable (PWA) ---------- */
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('#installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installEv = null; $('#installBtn').hidden = true; toast('Book It est installée'); });
+$('#installBtn').onclick = async () => { if(!installEv) return; installEv.prompt(); await installEv.userChoice; installEv = null; $('#installBtn').hidden = true; };
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 if(!(CFG.url && CFG.key)) document.body.classList.add('local');
 render(); init();
 }

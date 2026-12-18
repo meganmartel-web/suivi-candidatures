@@ -23,7 +23,7 @@ header{background:var(--plum);color:#f9f6e5;padding:clamp(32px,5vw,52px) 0 32px}
 .logo{display:block;height:48px;width:auto}
 .brand .hsub{padding-left:16px;border-left:1px solid #ffffff33}
 header .lab{color:#ecc9b8;font-size:14px}
-header h1{font-size:clamp(1.7rem,4vw,1.8rem);line-height:1.1;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.1em}
+header h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.1;margin:6px 0 4px}
 header .hsub{font:italic 400 1.3rem/1.2 var(--display);color:var(--tape)}
 header .meta{font-size:12.5px;color:#ecc9b8;margin-top:6px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -33,8 +33,12 @@ header .meta{font-size:12.5px;color:#ecc9b8;margin-top:6px}
 .btn:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 header select{border:1.5px solid #ffffff55;border-radius:999px;background-color:#ffffff14;color:#fff;padding:9px 44px 9px 18px;min-height:42px;font:500 13px/1 var(--sans)}
 header select option{color:#3e0903}
+/* Compte (profil, déconnexion) et période des chiffres */
+.btn.acct svg{flex:none}
+.head{align-items:flex-start}
+.periode{display:flex;justify-content:flex-end;margin:30px 0 0}
 /* Sommaire */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin:30px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin:14px 0 0}
 .stat{border:1px solid #ffffff2e;border-radius:10px;padding:16px 18px;background:#ffffff0d}
 .stat .lab{color:#ecc9b8}
 .stat .n{font:400 2.3rem/1.1 var(--display);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
@@ -174,7 +178,7 @@ footer.wrap{margin:48px auto 40px;padding:20px clamp(16px,3vw,28px);background:v
 footer #store{max-width:46ch}
 footer .btn{color:var(--ink);min-height:36px;padding:0 16px;font-size:12px}
 /* Connexion */
-body.out main,body.out footer,body.out .stats,body.out .note,body.out header .tools{display:none}
+body.out main,body.out footer,body.out .stats,body.out .note,body.out header .tools,body.out .periode{display:none}
 body:not(.out) #authView{display:none}
 #authView{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(62,9,3,.45);backdrop-filter:blur(3px)}
 .authc{max-width:440px;width:100%;margin:auto;padding:0;overflow:hidden;border-radius:12px;box-shadow:0 24px 60px -20px rgba(62,9,3,.5)}
@@ -220,12 +224,18 @@ body:not(.out) #authView{display:none}
   header h1{font-size:clamp(1.45rem,7vw,2rem);margin:4px 0 2px}
   header .hsub{font-size:1.05rem}
   header .lab{font-size:11px}
-  header .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  header select{grid-column:1/-1;width:100%;min-height:44px}
-  header .tools .btn{min-height:44px;padding:0 12px}
-  .local header .tools .btn{grid-column:1/-1}
+  /* Compte : deux boutons ronds en haut à droite */
+  .head{flex-direction:row;flex-wrap:nowrap;align-items:flex-start;gap:12px}
+  .who{flex:1}
+  header .acct-tools{flex:none;flex-wrap:nowrap;gap:8px}
+  .btn.acct{width:44px;min-height:44px;height:44px;padding:0;border-color:#ffffff55}
+  .btn.acct span{display:none}
+  .brand .hsub{flex-basis:100%;padding-left:0;border-left:0;margin-top:-2px}
+  /* Période : sélecteur pleine largeur au-dessus des chiffres */
+  .periode{margin-top:16px}
+  .periode select{min-height:44px}
   /* Chiffres clés : trois compteurs, puis tournages et cachets en bandes */
-  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
   .stat{padding:10px 12px}
   .stat .lab{font-size:9px;letter-spacing:.1em}
   .stat .n{font-size:1.7rem;margin-top:4px}
@@ -351,3 +361,4 @@ td.notes,.c-notes{font-style:italic}
 /* Capitales : boutons d'action, comme les onglets et les étiquettes */
 .btn{text-transform:uppercase;letter-spacing:.1em;font-size:12px}
 .df .btn{font-size:12.5px}
+.btn[hidden]{display:none}

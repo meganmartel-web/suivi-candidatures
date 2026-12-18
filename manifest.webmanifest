@@ -1,0 +1,20 @@
+{
+  "name": "Book It · Suivi des candidatures",
+  "short_name": "Book It",
+  "description": "Suivi des projets reçus, des candidatures, des rôles obtenus et des cachets pour actrices, acteurs et comédiens.",
+  "lang": "fr-CA",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3e0903",
+  "theme_color": "#3e0903",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
