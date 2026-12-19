@@ -9,11 +9,11 @@ create table if not exists public.profils (
   updated_at timestamptz not null default now()
 );
 
--- 2. Entrées : projets reçus, candidatures et rôles obtenus
+-- 2. Entrées : projets reçus, candidatures, rôles obtenus et dépenses
 create table if not exists public.entrees (
   user_id    uuid not null references auth.users(id) on delete cascade default auth.uid(),
   id         text not null,
-  cat        text not null check (cat in ('recues','envoyees','selections')),
+  cat        text not null check (cat in ('recues','envoyees','selections','depenses')),
   data       jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
   primary key (user_id, id)
@@ -63,6 +63,20 @@ grant execute on function public.supprimer_mon_compte() to authenticated;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profils, public.entrees to authenticated;
 
--- 6. Vérification : la liste doit afficher « entrees » et « profils »
+-- 6. Reçus des dépenses : espace de stockage privé « recus », un dossier par compte
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('recus', 'recus', false, 15728640, array['image/jpeg','image/png','image/webp','image/heic','image/heif','image/gif','application/pdf'])
+on conflict (id) do nothing;
+
+drop policy if exists "reçus : lire les siens"     on storage.objects;
+drop policy if exists "reçus : ajouter les siens"  on storage.objects;
+drop policy if exists "reçus : modifier les siens" on storage.objects;
+drop policy if exists "reçus : effacer les siens"  on storage.objects;
+create policy "reçus : lire les siens"     on storage.objects for select to authenticated using (bucket_id = 'recus' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "reçus : ajouter les siens"  on storage.objects for insert to authenticated with check (bucket_id = 'recus' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "reçus : modifier les siens" on storage.objects for update to authenticated using (bucket_id = 'recus' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "reçus : effacer les siens"  on storage.objects for delete to authenticated using (bucket_id = 'recus' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- 7. Vérification : la liste doit afficher « entrees » et « profils »
 select table_name as "Tables créées" from information_schema.tables
 where table_schema = 'public' and table_name in ('profils', 'entrees') order by table_name;

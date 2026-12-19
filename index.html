@@ -60,6 +60,21 @@
 <dialog id="txt"><div class="dh"><div class="lab">Exporter</div><h3 id="xt">Copier les données</h3></div>
   <div class="db"><p class="hint">Le téléchargement n'est pas disponible ici. Copiez ce texte et collez-le dans un fichier.</p><div class="f"><textarea id="xa" rows="10" readonly></textarea></div></div>
   <div class="df"><button type="button" class="btn" id="xclose">Fermer</button><button type="button" class="btn main" id="xcopy">Copier</button></div></dialog>
+<dialog id="pdlg"><div class="dh"><div class="lab">Dépenses du projet</div><h3 id="pt"></h3></div>
+  <div class="db" id="pbody"></div>
+  <div class="df"><button type="button" class="btn" id="pclose">Fermer</button><button type="button" class="btn main" id="padd">+ Ajouter une dépense</button></div></dialog>
+<dialog id="rdlg"><div class="dh"><div class="lab">Reçu</div><h3 id="rt"></h3></div>
+  <div class="db" id="rbody"></div>
+  <div class="df"><a class="btn" id="ropen" target="_blank" rel="noopener" hidden>Ouvrir dans un onglet</a><button type="button" class="btn main" id="rclose">Fermer</button></div></dialog>
+<dialog id="rpdlg"><div class="dh"><div class="lab">Dépenses</div><h3>Rapport pour les impôts</h3></div>
+  <div class="db"><p class="hint">Un document classé par projet et par ligne du formulaire T2125 (Canada), à remettre à votre comptable ou à garder avec vos papiers.</p>
+    <div class="grid" style="grid-template-columns:1fr">
+      <div class="f"><label for="rpyear">Année d’imposition</label><select id="rpyear"></select><span class="hint" id="rpinfo"></span></div>
+      <label class="chk"><input type="checkbox" id="rpannexe" checked><span>Joindre les photos des reçus à la fin du PDF</span></label>
+    </div>
+    <p class="hint" id="rpavis"></p></div>
+  <div class="df"><button type="button" class="btn" id="rpclose">Annuler</button><button type="button" class="btn" id="rpcsv">Excel (CSV)</button><button type="button" class="btn main" id="rppdf">Créer le PDF</button></div></dialog>
+<div id="rapport" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>

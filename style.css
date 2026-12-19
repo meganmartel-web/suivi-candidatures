@@ -59,7 +59,7 @@ header select option{color:#2A0E14}
 .tab.bil{margin-left:auto}
 .phead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 16px}
 .phead h2{font-size:clamp(1.8rem,3.5vw,2.4rem);margin-top:6px}
-.phead p{margin:4px 0 0;color:var(--mute);max-width:56ch}
+.phead p{margin:4px 0 0;color:var(--mute);max-width:54ch}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
 .filters input,.filters select{border:1px solid var(--line);border-radius:8px;background-color:var(--card);padding:9px 12px;min-height:42px}
 .filters input{width:220px;max-width:100%}
@@ -387,3 +387,91 @@ td.notes,.c-notes{font-style:italic}
   .brand .hsub{padding-left:8px;font-size:12.5px}
 }
 @media(max-width:374px){.brand .hsub{display:none}}
+
+/* ================= DÉPENSES ================= */
+.dep-sum{padding:20px clamp(16px,3vw,24px);margin-bottom:16px}
+.dep-sum .bn{margin-top:12px}
+.tile strong.tsm{font-size:1.05rem;line-height:1.25;white-space:normal}
+small.ln{display:block;font-size:11.5px;color:var(--mute);margin-top:2px;font-weight:400}
+.ico.dep{border-color:var(--tape);background:#FBF4E6;color:var(--ink)}
+.ico.dep:hover{background:var(--tape)}
+.c-dep{margin-top:8px}.c-dep .ico{width:100%;min-height:42px;font-size:13px}
+.c-amt{font:500 1.15rem/1 var(--display);color:var(--ink)}
+.filters .btn.rap{color:var(--ink)}
+.recu-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:42px}
+.recu-box .btn{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px}
+.recu-img{display:block;max-width:100%;max-height:65vh;margin:0 auto;border-radius:8px;border:1px solid var(--line)}
+#rdlg .df .btn{text-decoration:none}
+.plist{display:grid}
+.pitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.pi-main b{display:block;font-weight:500}.pi-main small{display:block;color:var(--mute);font-size:12px}
+.pi-d{display:block;font-size:12px;color:var(--mute)}
+.pi-amt{font:500 1.1rem/1 var(--display);white-space:nowrap;text-align:right}
+.pi-acts{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ptot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--plum);color:#FBF4E6;border-radius:10px;padding:12px 16px;margin-top:14px}
+.ptot .lab{color:#E8D5B5}.ptot strong{font:400 1.4rem/1 var(--display)}
+#rapport{display:none}
+@media(max-width:760px){
+  .tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .tab{font-size:8.5px;letter-spacing:.02em}
+  .filters .btn.rap{grid-column:1/-1;min-height:46px}
+  .dep-sum{border-radius:14px;padding:16px}
+  #pdlg,#rpdlg,#rdlg{width:calc(100% - 20px)}
+}
+/* Rapport imprimé (PDF) */
+@media print{
+  body.rapport>*:not(#rapport){display:none!important}
+  body.rapport #rapport{display:block;color:#2A0E14;font:10.5px/1.45 var(--sans)}
+  body.rapport{padding:0!important}
+}
+#rapport h1{font:500 22px/1.15 var(--display);margin:4px 0 4px}
+#rapport h2{font:500 15px/1.2 var(--display);margin:20px 0 8px;padding-bottom:4px;border-bottom:1.5px solid #BF3640}
+#rapport h3{font:500 12.5px/1.2 var(--display);margin:14px 0 6px;display:flex;justify-content:space-between}
+#rapport .lab{font-size:8px;letter-spacing:.16em}
+#rapport p{margin:0}
+.rp-head{display:flex;gap:18px;align-items:center;padding-bottom:12px;border-bottom:1px solid #EADBC0}
+.rp-logo{height:40px;width:auto}
+.rp-tot{display:flex;gap:10px;margin:14px 0 4px;flex-wrap:wrap}
+.rp-tot>div{flex:1;border:1px solid #EADBC0;border-radius:6px;padding:8px 10px;min-width:120px}
+.rp-tot strong{display:block;font:500 15px/1.2 var(--display);margin-top:3px}
+.rp-tot small{color:#6E4A50;font-size:9px}
+.rp-t{width:100%;border-collapse:collapse;font-size:9.5px}
+.rp-t th{font:600 8px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#6E4A50;padding:5px 6px;border-bottom:1px solid #6E4A50;text-align:left;cursor:default}
+.rp-t th::after{content:none!important}
+.rp-t td{padding:4px 6px;border-bottom:1px solid #EADBC0;vertical-align:top}
+.rp-t .r{text-align:right;white-space:nowrap}.rp-t .nw{white-space:nowrap}
+.rp-t small{color:#6E4A50}
+.rp-t tfoot td{background:#F4E8D0;color:#2A0E14;font-weight:600;border:0}
+.rp-p{break-inside:avoid-page}
+.rp-note,.rp-avis{color:#6E4A50;font-style:italic;margin-top:8px!important;font-size:9.5px}
+.rp-avis{margin-top:18px!important;padding-top:8px;border-top:1px solid #EADBC0}
+.rp-annexe{break-before:page}
+.rp-annexe figure{margin:0 0 14px;break-inside:avoid}
+.rp-annexe img{max-width:100%;max-height:200mm;display:block;border:1px solid #EADBC0}
+.rp-annexe figcaption,.rp-pdf{font-size:9.5px;color:#6E4A50;margin-top:4px}
+.rp-pdf{border:1px dashed #EADBC0;padding:16px;text-align:center}
+@media print{ body.rapport #rapport{page:rapport} }
+@page rapport{size:letter portrait;margin:14mm}
+.rp-p .rp-t{table-layout:fixed}
+.rp-p .rp-t th:nth-child(1){width:13%}.rp-p .rp-t th:nth-child(2){width:29%}.rp-p .rp-t th:nth-child(3){width:28%}
+.rp-p .rp-t th:nth-child(4){width:16%}.rp-p .rp-t th:nth-child(5){width:9%}.rp-p .rp-t th:nth-child(6){width:5%}
+@media(max-width:760px){ .filters select[data-so="depenses"]{grid-column:1/-1} }
+/* Dépenses : boutons d'action en haut à droite, recherche et filtres sur une même ligne */
+.dep-filters{flex-direction:column;align-items:flex-end;gap:10px}
+.dep-filters .r1,.dep-filters .r2{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:760px){
+  .filters.dep-filters{display:flex;align-items:stretch}
+  .dep-filters .r1{display:grid;grid-template-columns:1fr}
+  .dep-filters .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .dep-filters .r2 input,.dep-filters .r2 select[data-so]{grid-column:1/-1}
+}
+
+/* Dépenses (ordinateur) : boutons d'action alignés sur le haut du texte d'introduction, filtres en dessous à droite */
+@media(min-width:761px){
+  .dep-ph{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;row-gap:0;align-items:start}
+  .dep-ph>div:first-child,.dep-ph .dep-filters{display:contents}
+  .dep-ph .lab,.dep-ph h2{grid-column:1/-1}
+  .dep-ph p{grid-column:1;grid-row:3;margin:4px 0 0;max-width:58ch}
+  .dep-ph .r1{grid-column:2;grid-row:3;margin-top:4px;margin-bottom:16px; display:flex;gap:10px;justify-content:flex-end}
+  .dep-ph .r2{grid-column:1/-1;grid-row:4;margin-top:14px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+}

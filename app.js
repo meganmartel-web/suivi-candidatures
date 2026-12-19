@@ -22,10 +22,10 @@ let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classLi
 
 /* ---------- État ---------- */
 let profil = null;
-let data = {recues:[], envoyees:[], selections:[]};
+let data = {recues:[], envoyees:[], selections:[], depenses:[]};
 let mode = 'wait', col = null, loaded = false, onboarded = false, readOnly = false;
 const LKEY = 'suivi-comediens-v1';
-const clean = d => ({recues:[...(d?.recues||[])], envoyees:[...(d?.envoyees||[])], selections:[...(d?.selections||[])]});
+const clean = d => ({recues:[...(d?.recues||[])], envoyees:[...(d?.envoyees||[])], selections:[...(d?.selections||[])], depenses:[...(d?.depenses||[])]});
 function money(n){ const c = profil?.devise || 'CAD'; try{ return (Number(n)||0).toLocaleString('fr-CA',{style:'currency',currency:c}); }catch(e){ return (Number(n)||0).toFixed(2)+' '+c; } }
 
 /* ---------- Listes et champs ---------- */
@@ -87,6 +87,7 @@ const CATS = {
     cols:['dateConfirmation','production','type','contacts','debut','cachet','paiement','notes']}
 };
 const ORDER = ['recues','envoyees','selections'];
+const ALL = [...ORDER, 'depenses'];
 const flatList = l => l.flatMap(f => f.t === 'group' ? flatList(f.sub) : [f]);
 const fieldsOf = cat => flatList(CATS[cat].fields);
 const CUR = () => ({EUR:'€', GBP:'£', CHF:'CHF'})[profil?.devise] || '$';
@@ -122,7 +123,8 @@ function localLoad(){ try{ const o = JSON.parse(localStorage.getItem(LKEY) || 'n
 function localSave(){ try{ localStorage.setItem(LKEY, JSON.stringify({profil, data})); return true; }catch(e){ toast('Ce navigateur refuse d’enregistrer : exportez une sauvegarde.'); return false; } }
 function dbFail(e){
   console.error(e);
-  if(e?.status === 401 || /JWT|session/i.test(e?.message || '')) toast('Votre session a expiré. Reconnectez-vous.');
+  if(e?.code === '23514') toast('Base de données à mettre à jour : exécutez mise-a-jour-depenses.sql dans Supabase.');
+  else if(e?.status === 401 || /JWT|session/i.test(e?.message || '')) toast('Votre session a expiré. Reconnectez-vous.');
   else toast('Enregistrement impossible pour le moment. Vérifiez votre connexion et réessayez.');
 }
 const row = (cat, rec) => ({user_id:user.id, id:rec.id, cat, data:clone(rec), updated_at:new Date().toISOString()});
@@ -146,9 +148,9 @@ function setNote(){
   const n = $('#note'), s = $('#store');
   if(!loaded){ n.textContent = 'Chargement de vos données…'; return; }
   let local = null;
-  if(mode === 'cloud' && !ORDER.some(c => data[c].length)){ try{ local = JSON.parse(localStorage.getItem(LKEY) || 'null'); }catch(e){} }
-  const nLocal = local ? ORDER.reduce((a,c) => a + (local.data?.[c]?.length || 0), 0) : 0;
-  const ex = ORDER.some(c => data[c].some(r => r.exemple));
+  if(mode === 'cloud' && !ALL.some(c => data[c].length)){ try{ local = JSON.parse(localStorage.getItem(LKEY) || 'null'); }catch(e){} }
+  const nLocal = local ? ALL.reduce((a,c) => a + (local.data?.[c]?.length || 0), 0) : 0;
+  const ex = ALL.some(c => data[c].some(r => r.exemple));
   n.innerHTML = (ex ? '<span>Ces entrées sont des exemples.</span><button data-g="clearEx">Retirer les exemples</button>' : '')
     + (nLocal ? `<span>${nLocal} entrée(s) trouvée(s) dans ce navigateur.</span><button data-g="fromLocal">Les ajouter à mon compte</button>` : '');
   s.textContent = mode === 'cloud'
@@ -219,6 +221,7 @@ $('#authView').addEventListener('submit', async e => {
 });
 async function logout(){ await sb.auth.signOut(); }
 async function deleteAccount(){
+  await removeAllRecus();
   const {error} = await sb.rpc('supprimer_mon_compte'); if(error){ dbFail(error); return; }
   await sb.auth.signOut(); showAuth('connexion', 'Votre compte et toutes vos données ont été supprimés.');
 }
@@ -241,8 +244,8 @@ async function init(){
 
 /* ---------- Interface ---------- */
 let current = 'recues', year = 'all';
-const sortS = {recues:{k:'dateRecue',asc:false}, envoyees:{k:'dateEnvoi',asc:false}, selections:{k:'dateConfirmation',asc:false}};
-const query = {recues:'',envoyees:'',selections:''}, sfilt = {recues:'',envoyees:'',selections:''};
+const sortS = {recues:{k:'dateRecue',asc:false}, envoyees:{k:'dateEnvoi',asc:false}, selections:{k:'dateConfirmation',asc:false}, depenses:{k:'date',asc:false}};
+const query = {recues:'',envoyees:'',selections:'',depenses:''}, sfilt = {recues:'',envoyees:'',selections:'',depenses:''};
 const inYear = (cat,r,y=year) => y === 'all' || (r[CATS[cat].dk] || '').startsWith(y);
 
 function renderHead(){
@@ -253,6 +256,7 @@ function renderHead(){
   document.title = p.nom ? `Book It · ${p.nom}` : 'Book It';
   const ys = new Set([String(new Date().getFullYear())]);
   ORDER.forEach(c => data[c].forEach(r => { const d = r[CATS[c].dk]; if(d) ys.add(d.slice(0,4)); }));
+  data.depenses.forEach(r => { if(r.date) ys.add(r.date.slice(0,4)); });
   const sel = $('#year');
   sel.innerHTML = '<option value="all">Toutes les années</option>' + [...ys].sort().reverse().map(y => `<option>${esc(y)}</option>`).join('');
   sel.value = year; if(sel.value !== year){ year = 'all'; sel.value = 'all'; }
@@ -271,8 +275,10 @@ const SHORT = {recues:'Projets', envoyees:'Candidatures', selections:'Rôles'};
 const BICON = '<svg width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="6.5" y="3.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="12" y="0" width="3" height="13" rx="1" fill="currentColor"/></svg>';
 function renderTabs(){
   $('#tabs').innerHTML = ORDER.map(c => `<button class="tab" role="tab" aria-selected="${c===current}" data-cat="${c}"><span class="tl">${CATS[c].tab}</span><span class="ts">${SHORT[c]}</span><span class="c">${data[c].filter(r => inYear(c,r)).length}</span></button>`).join('')
+    + `<button class="tab" role="tab" aria-selected="${current==='depenses'}" data-cat="depenses"><span class="tl">Dépenses</span><span class="ts">Dépenses</span><span class="c">${data.depenses.filter(r => depInYear(r)).length}</span></button>`
     + `<button class="tab bil" role="tab" aria-selected="${current==='bilan'}" data-cat="bilan">Bilan<span class="c bi">${BICON}</span></button>`;
-  document.body.classList.toggle('can-add', current === 'recues' && loaded && !readOnly);
+  document.body.classList.toggle('can-add', (current === 'recues' || current === 'depenses') && loaded && !readOnly);
+  $('#fab').setAttribute('aria-label', current === 'depenses' ? 'Nouvelle dépense' : 'Nouveau projet');
 }
 function cell(cat,k,r){
   const v = r[k];
@@ -359,14 +365,14 @@ function mcard(cat, r, ro){
     ${tags ? `<div class="tags">${tags}</div>` : ''}${info.length ? `<dl class="c-info">${info.join('')}</dl>` : ''}
     ${cs.length ? `<details class="c-contacts"><summary>Contacts (${cs.length})</summary>${cs.join('')}</details>` : ''}
     ${r.notes ? `<p class="c-notes">${esc(r.notes)}</p>` : ''}
-    ${ro ? '' : `<div class="c-acts">${mv}<button class="ico" data-act="edit" data-id="${id}">Modifier</button><button class="ico x" data-act="del" data-id="${id}" aria-label="Supprimer">✕</button></div>`}
+    ${ro ? '' : `<div class="c-acts">${mv}<button class="ico" data-act="edit" data-id="${id}">Modifier</button><button class="ico x" data-act="del" data-id="${id}" aria-label="Supprimer">✕</button></div><div class="c-dep">${depBtn(cat, r)}</div>`}
   </article>`;
 }
 function renderPanel(cat){
   const cfg = CATS[cat], rows = rowsFor(cat), s = sortS[cat], ro = readOnly || !loaded, m = MQ.matches;
   let empty = '';
   if(!rows.length){
-    const none = !data[cat].length, first = none && !ORDER.some(c => data[c].length);
+    const none = !data[cat].length, first = none && !ALL.some(c => data[c].length);
     empty = `<div class="empty"><h3>${none ? 'Rien pour l’instant' : 'Aucun résultat'}</h3>${none ? (m ? EMPTY_M : EMPTY)[cat] : 'Essayez une autre recherche, un autre statut ou une autre année.'}
       ${first && loaded && !readOnly ? '<br><button class="btn" data-g="samples">Voir avec des exemples</button>' : ''}</div>`;
   }
@@ -380,7 +386,7 @@ function renderPanel(cat){
       let mv = '';
       if(!ro && cat === 'recues' && !['Candidature envoyée','Décliné'].includes(r.statut)) mv = `<button class="ico mv" data-act="toEnv" data-id="${esc(r.id)}" title="Copier dans les candidatures envoyées">→ Envoyée</button>`;
       if(!ro && cat === 'envoyees' && r.statut !== 'Rôle obtenu') mv = `<button class="ico mv" data-act="toSel" data-id="${esc(r.id)}" title="Copier dans les rôles obtenus">→ Rôle obtenu</button>`;
-      return `<tr>${cfg.cols.map(k => cell(cat,k,r)).join('')}<td><div class="acts">${ro ? '' : `<div class="ar"><button class="ico" data-act="edit" data-id="${esc(r.id)}">Modifier</button><button class="ico x" data-act="del" data-id="${esc(r.id)}" aria-label="Supprimer">✕</button></div>`}${mv}</div></td></tr>`;
+      return `<tr>${cfg.cols.map(k => cell(cat,k,r)).join('')}<td><div class="acts">${ro ? '' : `<div class="ar"><button class="ico" data-act="edit" data-id="${esc(r.id)}">Modifier</button><button class="ico x" data-act="del" data-id="${esc(r.id)}" aria-label="Supprimer">✕</button></div>`}${mv}${ro ? '' : depBtn(cat, r)}</div></td></tr>`;
     }).join('');
     let foot = '';
     if(total){ const i = cfg.cols.indexOf('cachet');
@@ -459,10 +465,10 @@ function renderBilan(){
         if(av !== null && bv !== null){ const d = bv - av; ev = d === 0 ? '=' : (d > 0 ? '▲ +' : '▼ −') + (x[2] === '$' ? money(Math.abs(d)) : x[2] === 'pt' ? Math.abs(d)+' pts' : Math.abs(d)); c = d > 0 ? 'up' : d < 0 ? 'down' : ''; }
         return `<tr><td>${x[0]}</td><td>${f(av)}</td><td><strong>${f(bv)}</strong></td><td class="${c}">${ev}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
-  return `<section data-cat="bilan"><div class="phead"><div><div class="lab">Rétrospective</div><h2>Bilan · ${esc(titre)}</h2><p>Calculé à partir des trois sections. Changez l'année en haut de la page pour une autre période.</p></div></div>
-    <div class="bg">${parcours}${revenus}${marche}${sources}${suivis}<article class="card bc"><div class="lab">La comparaison</div><h3>${year === 'all' ? 'D’une année à l’autre' : `${esc(year)} par rapport à ${+year-1}`}</h3>${comp}</article></div></section>`;
+  return `<section data-cat="bilan"><div class="phead"><div><div class="lab">Rétrospective</div><h2>Bilan · ${esc(titre)}</h2><p>Calculé à partir de vos sections. Changez l'année en haut de la page pour une autre période.</p></div></div>
+    <div class="bg">${parcours}${revenus}${bilanDepenses(year, tot)}${marche}${sources}${suivis}<article class="card bc"><div class="lab">La comparaison</div><h3>${year === 'all' ? 'D’une année à l’autre' : `${esc(year)} par rapport à ${+year-1}`}</h3>${comp}</article></div></section>`;
 }
-function renderPanels(){ $('#panels').innerHTML = current === 'bilan' ? renderBilan() : renderPanel(current); }
+function renderPanels(){ $('#panels').innerHTML = current === 'bilan' ? renderBilan() : current === 'depenses' ? renderDepenses() : renderPanel(current); }
 function render(){ renderHead(); renderTabs(); renderPanels(); setNote(); }
 
 /* ---------- Formulaires ---------- */
@@ -505,7 +511,7 @@ $('#dbody').addEventListener('change', e => {
 });
 $('#frm').addEventListener('submit', async e => {
   e.preventDefault();
-  if(!editing || editing.profil) return;
+  if(!editing || editing.profil || editing.dep) return;
   const {cat, id, link} = editing, rec = {};
   for(const f of fieldsOf(cat)){
     const el = document.getElementById('f_' + f.k);
@@ -563,7 +569,7 @@ $('#frm').addEventListener('submit', async e => {
 }, true);
 $('#profBtn').onclick = () => { if(!loaded) return toast(loadErr ? loadErr + ' Cliquez sur « Réessayer ».' : 'Un instant, chargement…'); openProfil(false); };
 $('#outBtn').onclick = () => logout();
-$('#printBtn').onclick = () => window.print();
+$('#printBtn').onclick = () => { document.body.classList.remove('rapport'); window.print(); };
 $('#dbody').addEventListener('click', e => { if(e.target.id === 'delAcc'){ dlg.close();
   ask('Supprimer votre compte ?', 'Votre compte, votre profil et toutes vos entrées seront effacés définitivement. Exportez d’abord une sauvegarde si vous voulez les garder.', deleteAccount); } });
 
@@ -586,12 +592,18 @@ async function samples(){
     {id:e2, ...ex, dateEnvoi:addDays(-20), moyen:'En personne', production:'Le Malade imaginaire (lecture)', role:'Toinette', type:'Théâtre', statut:'Callback'},
     {id:e3, ...ex, dateEnvoi:addDays(-60), moyen:'Selftape', production:'Série web Colocs', type:'Série web', statut:'Aucun retour'}];
   const S = [{id:s1, ...ex, projetId:p1, envoiId:e1, dateConfirmation:addDays(-25), production:'Les Saisons du phare', type:'Télévision', union:u1, role:'Mathilde', typeRole:'2e rôle', source:'Agence', audition:'Selftape', debut:addDays(9), fin:addDays(10), heure:'07:30', lieu:'Studio, Montréal', cachet:1250, paiement:'À facturer', deplacements:false}];
-  data.recues.push(...R); data.envoyees.push(...E); data.selections.push(...S); render(); toast('Exemples ajoutés');
-  await putMany([...R.map(r => ['recues',r]), ...E.map(r => ['envoyees',r]), ...S.map(r => ['selections',r])]);
+  const Dp = [
+    {id:uid()+'h', ...ex, date:addDays(-38), dossier:p1, production:'Les Saisons du phare', categorie:'Selftapes (studio, lecteur·rice, matériel)', description:'Location du studio pour la selftape', fournisseur:'Studio Tape', montant:45},
+    {id:uid()+'i', ...ex, date:addDays(-30), dossier:p1, production:'Les Saisons du phare', categorie:'Formation, cours et coaching', description:'Coaching pour le callback', fournisseur:'Coach (exemple)', montant:90},
+    {id:uid()+'j', ...ex, date:addDays(-24), dossier:p1, production:'Les Saisons du phare', categorie:'Commission d’agence', description:'Commission sur le cachet', fournisseur:'Agence', montant:187.5},
+    {id:uid()+'k', ...ex, date:addDays(-50), dossier:'', categorie:'Photos, démo et promotion', description:'Nouvelles photos de tête', fournisseur:'Photographe (exemple)', montant:350, tps:17.5, tvq:34.91},
+    {id:uid()+'l', ...ex, date:addDays(-15), dossier:'', categorie:'Cotisations syndicales et professionnelles', description:'Cotisation annuelle', fournisseur:'Union', montant:210}];
+  data.recues.push(...R); data.envoyees.push(...E); data.selections.push(...S); data.depenses.push(...Dp); render(); toast('Exemples ajoutés');
+  await putMany([...R.map(r => ['recues',r]), ...E.map(r => ['envoyees',r]), ...S.map(r => ['selections',r]), ...Dp.map(r => ['depenses',r])]);
 }
 async function clearEx(){
-  const gone = ORDER.flatMap(c => data[c].filter(r => r.exemple).map(r => r.id));
-  ORDER.forEach(c => data[c] = data[c].filter(r => !r.exemple)); render();
+  const gone = ALL.flatMap(c => data[c].filter(r => r.exemple).map(r => r.id));
+  ALL.forEach(c => data[c] = data[c].filter(r => !r.exemple)); render();
   if(mode === 'cloud'){ const {error} = await sb.from('entrees').delete().in('id', gone); if(error) dbFail(error); } else localSave();
   toast('Exemples retirés');
 }
@@ -610,10 +622,10 @@ function normalize(cat, r){
 async function importData(obj){
   const src = obj?.data || obj?.db || obj; if(!src || !Array.isArray(src.recues)) throw 0;
   let n = 0;
-  for(const c of ORDER) for(const r of (src[c] || [])){ const x = normalize(c, r); const i = data[c].findIndex(y => y.id === x.id); if(i >= 0) data[c][i] = x; else data[c].push(x); n++; }
+  for(const c of ALL) for(const r of (src[c] || [])){ const x = normalize(c, r); const i = data[c].findIndex(y => y.id === x.id); if(i >= 0) data[c][i] = x; else data[c].push(x); n++; }
   if(obj.profil && !profil) profil = obj.profil;
   render();
-  if(obj.profil) await putProfil(); await putMany(ORDER.flatMap(c => data[c].map(r => [c, r])));
+  if(obj.profil) await putProfil(); await putMany(ALL.flatMap(c => data[c].map(r => [c, r])));
   return n;
 }
 async function giveFile(name, text){
@@ -638,15 +650,382 @@ $('#impBtn').onclick = () => { if(!loaded || readOnly) return toast(readOnly ? '
 $('#impFile').onchange = e => {
   const f = e.target.files[0]; if(!f) return; const rd = new FileReader();
   rd.onload = () => { let obj; try{ obj = JSON.parse(rd.result); if(!(obj?.data || obj?.db || obj)?.recues) throw 0; }catch(err){ toast('Ce fichier n’est pas une sauvegarde valide.'); return; }
-    const n = ORDER.reduce((a,c) => a + ((obj.data || obj.db || obj)[c] || []).length, 0);
+    const n = ALL.reduce((a,c) => a + ((obj.data || obj.db || obj)[c] || []).length, 0);
     ask('Importer la sauvegarde ?', `${n} entrée(s) seront ajoutées à votre suivi. Les entrées déjà présentes avec le même identifiant seront remplacées.`, async () => { const k = await importData(obj); toast(`${k} entrée(s) importée(s)`); }); };
   rd.readAsText(f); e.target.value = '';
 };
 
+/* ---------- Dépenses (pour les impôts du travail autonome) ---------- */
+/* Catégories pensées pour les comédien·nes, avec la ligne du formulaire T2125 (Canada) où elles se reportent le plus souvent.
+   Au Québec, les mêmes catégories se reportent sur le formulaire TP-80. C'est une suggestion : le comptable a le dernier mot. */
+const DEP_CATS = [
+  ['Commission d’agence', '8871', 'Frais de gestion et d’administration'],
+  ['Cotisations syndicales et professionnelles', '8760', 'Taxes d’affaires, droits d’adhésion et licences'],
+  ['Photos, démo et promotion', '8521', 'Publicité'],
+  ['Plateformes de casting et site web', '8521', 'Publicité'],
+  ['Formation, cours et coaching', '9270', 'Autres dépenses'],
+  ['Selftapes (studio, lecteur·rice, matériel)', '9270', 'Autres dépenses'],
+  ['Costumes, maquillage et coiffure', '9270', 'Autres dépenses'],
+  ['Transport, taxi et stationnement', '9200', 'Frais de déplacement'],
+  ['Hébergement en déplacement', '9200', 'Frais de déplacement'],
+  ['Véhicule (essence, entretien)', '9281', 'Dépenses relatives aux véhicules à moteur'],
+  ['Repas et représentation', '8523', 'Repas et frais de représentation'],
+  ['Téléphone et Internet', '9220', 'Services publics (téléphone)'],
+  ['Fournitures et frais de bureau', '8810', 'Frais de bureau'],
+  ['Envois et livraison', '9275', 'Livraison, transport et messagerie'],
+  ['Comptable et frais juridiques', '8860', 'Honoraires professionnels'],
+  ['Autre', '9270', 'Autres dépenses']
+];
+const DEP_LABELS = DEP_CATS.map(c => c[0]);
+const depLigne = cat => { const c = DEP_CATS.find(x => x[0] === cat) || DEP_CATS[DEP_CATS.length-1]; return {no:c[1], nom:c[2]}; };
+const AVIS = 'Book It vous aide à classer vos dépenses. Ce n’est pas un avis fiscal : vérifiez avec votre comptable ce qui est déductible dans votre situation.';
+const BUCKET = 'recus';
+const num = v => Number(v) || 0;
+const depInYear = (r, y = year) => y === 'all' || (r.date || '').startsWith(y);
+let depFiltreProjet = '';
+SORTS.depenses = [['date',0,'Plus récentes'],['date',1,'Plus anciennes'],['montant',0,'Montant le plus élevé'],['categorie',1,'Catégorie'],['production',1,'Projet (A → Z)']];
+Object.assign(COL, {date:'Date', categorie:'Catégorie', description:'Description', montant:'Montant', recu:'Reçu'});
+
+/* Un « dossier » = un projet suivi d'une section à l'autre (projet reçu → candidature → rôle obtenu).
+   Une dépense est rattachée au dossier, donc elle reste visible dans les trois sections. */
+function dossierKey(cat, r){
+  if(cat === 'recues') return r.id;
+  if(cat === 'envoyees') return r.projetId || r.id;
+  if(r.projetId) return r.projetId;
+  if(r.envoiId){ const e = data.envoyees.find(x => x.id === r.envoiId); return e ? (e.projetId || e.id) : r.envoiId; }
+  return r.id;
+}
+function dossiersMap(){
+  const m = new Map(), etapes = {recues:'Projet reçu', envoyees:'Candidature', selections:'Rôle obtenu'};
+  ORDER.forEach(cat => data[cat].forEach(r => { const k = dossierKey(cat, r), d = r[CATS[cat].dk] || '';
+    const o = m.get(k) || {key:k, production:'', etape:'', date:''};
+    if(r.production) o.production = r.production; o.etape = etapes[cat]; if(d > o.date) o.date = d; m.set(k, o); }));
+  return m;
+}
+const depNom = (e, m = dossiersMap()) => e.dossier ? (m.get(e.dossier)?.production || e.production || 'Projet supprimé') : 'Général (sans projet)';
+const depsDe = key => data.depenses.filter(d => d.dossier === key);
+function depBtn(cat, r){
+  const k = dossierKey(cat, r), l = depsDe(k), t = l.reduce((a,d) => a + num(d.montant), 0);
+  return `<button class="ico dep" data-act="depProj" data-k="${esc(k)}" title="Dépenses liées à ce projet">${l.length ? `Dépenses · ${money(t)}` : '+ Dépense'}</button>`;
+}
+
+/* Liste et filtres */
+function depRows(){
+  const m = dossiersMap(), q = query.depenses.toLowerCase();
+  let rows = data.depenses.filter(r => depInYear(r));
+  if(sfilt.depenses) rows = rows.filter(r => r.categorie === sfilt.depenses);
+  if(depFiltreProjet) rows = rows.filter(r => depFiltreProjet === '__gen' ? !r.dossier : r.dossier === depFiltreProjet);
+  if(q) rows = rows.filter(r => [r.description, r.fournisseur, r.categorie, r.notes, depNom(r, m)].some(v => String(v || '').toLowerCase().includes(q)));
+  const {k, asc} = sortS.depenses;
+  const val = r => k === 'production' ? depNom(r, m) : (r[k] ?? '');
+  return rows.sort((a,b) => { if(k === 'montant'){ const x = num(a.montant), y = num(b.montant); return asc ? x-y : y-x; }
+    return asc ? String(val(a)).localeCompare(String(val(b)),'fr') : String(val(b)).localeCompare(String(val(a)),'fr'); });
+}
+const recuIco = r => r.recu ? `<button class="ico" data-act="depRecu" data-id="${esc(r.id)}" title="Voir le reçu">Voir</button>` : '<span class="pill w">Aucun</span>';
+function depCard(r, m, ro){
+  const id = esc(r.id);
+  return `<article class="card mc-card">
+    <div class="c-top"><span>${fdate(r.date)}</span><strong class="c-amt">${money(r.montant)}</strong></div>
+    <h3 class="c-title">${esc(r.description || r.categorie)}</h3><div class="c-role">${esc(depNom(r, m))}</div>
+    <div class="tags"><span class="pill">${esc(r.categorie)}</span>${r.recu ? '<span class="pill ok">Reçu joint</span>' : '<span class="pill w">Sans reçu</span>'}</div>
+    ${r.fournisseur || r.tps || r.tvq ? `<dl class="c-info">${r.fournisseur ? `<div><dt>Payé à</dt><dd>${esc(r.fournisseur)}</dd></div>` : ''}${r.tps || r.tvq ? `<div><dt>Taxes</dt><dd>${[r.tps ? 'TPS/TVH ' + money(r.tps) : '', r.tvq ? 'TVQ ' + money(r.tvq) : ''].filter(Boolean).join(' · ')}</dd></div>` : ''}</dl>` : ''}
+    ${r.notes ? `<p class="c-notes">${esc(r.notes)}</p>` : ''}
+    ${ro ? '' : `<div class="c-acts">${r.recu ? `<button class="ico" data-act="depRecu" data-id="${id}">Voir le reçu</button>` : ''}<button class="ico" data-act="depEdit" data-id="${id}">Modifier</button><button class="ico x" data-act="depDel" data-id="${id}" aria-label="Supprimer">✕</button></div>`}
+  </article>`;
+}
+function renderDepenses(){
+  const ro = readOnly || !loaded, mq = MQ.matches, m = dossiersMap(), rows = depRows(), s = sortS.depenses;
+  const all = data.depenses.filter(r => depInYear(r)), tot = all.reduce((a,r) => a + num(r.montant), 0);
+  const sans = all.filter(r => !r.recu).length, parCat = {};
+  all.forEach(r => parCat[r.categorie] = (parCat[r.categorie] || 0) + num(r.montant));
+  const top = Object.entries(parCat).sort((a,b) => b[1]-a[1]);
+  const projets = [...m.values()].filter(d => d.production).sort((a,b) => a.production.localeCompare(b.production,'fr'));
+  const shown = rows.reduce((a,r) => a + num(r.montant), 0);
+  const periode = year === 'all' ? 'toutes les années' : year;
+  const resume = `<div class="card dep-sum"><div class="tiles">
+      <div class="tile"><span class="lab">Total · ${esc(periode)}</span><strong>${money(tot)}</strong><small>${all.length} dépense${all.length > 1 ? 's' : ''}</small></div>
+      <div class="tile"><span class="lab">Liées à un projet</span><strong>${money(all.filter(r => r.dossier).reduce((a,r) => a + num(r.montant), 0))}</strong><small>le reste est général</small></div>
+      <div class="tile"><span class="lab">Sans reçu</span><strong>${sans}</strong><small>${sans ? 'pensez à les photographier' : 'tout est en ordre'}</small></div>
+      <div class="tile"><span class="lab">Plus gros poste</span><strong class="tsm">${top[0] ? esc(top[0][0]) : '—'}</strong><small>${top[0] ? money(top[0][1]) : 'aucune dépense'}</small></div></div>
+    <p class="bn">${AVIS}</p></div>`;
+  let empty = '';
+  if(!rows.length){
+    const none = !data.depenses.length, first = none && !ALL.some(c => data[c].length);
+    empty = `<div class="empty"><h3>${none ? 'Aucune dépense pour l’instant' : 'Aucun résultat'}</h3>${none ? 'Notez vos photos, cours, selftapes, déplacements et commissions au fil de l’année. En avril, le rapport sera prêt pour votre comptable.' : 'Essayez une autre recherche, une autre catégorie ou une autre année.'}
+      ${first && loaded && !readOnly ? '<br><button class="btn" data-g="samples">Voir avec des exemples</button>' : ''}</div>`;
+  }
+  let list;
+  if(mq){
+    list = `<div class="mcards">${rows.length ? `<div class="total-bar"><span class="lab">Total affiché</span><strong>${money(shown)}</strong></div>` + rows.map(r => depCard(r, m, ro)).join('') : empty}</div>`;
+  }else{
+    const cols = ['date','production','categorie','description','montant','recu'];
+    const head = cols.map(k => k === 'recu' ? `<th class="nc">${COL[k]}</th>` : `<th data-sort="${k}" class="${s.k===k ? 'on'+(s.asc?' asc':'') : ''}">${COL[k]}</th>`).join('') + '<th class="nc"></th>';
+    const body = !rows.length ? `<tr><td colspan="${cols.length+1}">${empty}</td></tr>` : rows.map(r => `<tr>
+      <td class="d">${fdate(r.date)}</td><td class="prod">${esc(depNom(r, m))}</td>
+      <td>${esc(r.categorie)}<small class="ln">T2125 · ${depLigne(r.categorie).no}</small></td>
+      <td>${esc(r.description)}${r.fournisseur ? `<small class="ln">${esc(r.fournisseur)}</small>` : ''}${r.notes ? `<small class="ln">${esc(r.notes)}</small>` : ''}</td>
+      <td class="num">${money(r.montant)}${r.tps || r.tvq ? `<small class="ln">${[r.tps ? 'TPS ' + money(r.tps) : '', r.tvq ? 'TVQ ' + money(r.tvq) : ''].filter(Boolean).join(' · ')}</small>` : ''}</td>
+      <td>${recuIco(r)}</td>
+      <td><div class="acts">${ro ? '' : `<div class="ar"><button class="ico" data-act="depEdit" data-id="${esc(r.id)}">Modifier</button><button class="ico x" data-act="depDel" data-id="${esc(r.id)}" aria-label="Supprimer">✕</button></div>`}</div></td></tr>`).join('');
+    const foot = rows.length ? `<tfoot><tr><td colspan="4">Total affiché</td><td class="num">${money(shown)}</td><td colspan="2"></td></tr></tfoot>` : '';
+    list = `<div class="card tw"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`;
+  }
+  const sortSel = mq ? `<select data-so="depenses" aria-label="Trier">${SORTS.depenses.map(([k,a,l]) => `<option value="${k}|${a}" ${`${k}|${a}` === `${s.k}|${s.asc ? 1 : 0}` ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '';
+  return `<section data-cat="depenses"><div class="phead dep-ph"><div><div class="lab">Pour vos impôts de travailleur·euse autonome</div><h2>Dépenses</h2>
+      <p>Vos frais professionnels, liés à un projet ou généraux. À la fin de l’année, sortez un rapport classé par projet et par ligne du formulaire T2125, prêt pour votre comptable.</p></div>
+    <div class="filters dep-filters"><div class="r1">${ro ? '' : '<button class="btn main" data-act="depAdd">+ Nouvelle dépense</button>'}<button class="btn rap" data-act="depRapport">Rapport pour les impôts</button></div>
+      <div class="r2"><input type="search" placeholder="Rechercher…" value="${esc(query.depenses)}" data-q="depenses" aria-label="Rechercher">
+      <select data-sf="depenses" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option>${DEP_LABELS.map(o => `<option ${sfilt.depenses===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      <select data-dp="" aria-label="Filtrer par projet"><option value="">Tous les projets</option><option value="__gen" ${depFiltreProjet==='__gen'?'selected':''}>Général (sans projet)</option>${projets.map(d => `<option value="${esc(d.key)}" ${depFiltreProjet===d.key?'selected':''}>${esc(d.production)}</option>`).join('')}</select>${sortSel}</div></div></div>
+    ${resume}${list}</section>`;
+}
+
+/* Carte du bilan */
+function bilanDepenses(y, cachets){
+  const L = data.depenses.filter(r => depInYear(r, y)), tot = L.reduce((a,r) => a + num(r.montant), 0);
+  const g = {}; L.forEach(r => g[r.categorie] = (g[r.categorie] || 0) + num(r.montant));
+  const rows = Object.entries(g).sort((a,b) => b[1]-a[1]), mx = Math.max(1, ...rows.map(r => r[1]));
+  return `<article class="card bc"><div class="lab">Les dépenses</div><h3>Ce que le métier vous a coûté</h3>
+    <div class="tiles"><div class="tile"><span class="lab">Dépenses</span><strong>${money(tot)}</strong><small>${L.length} entrée${L.length > 1 ? 's' : ''}</small></div>
+    <div class="tile"><span class="lab">Cachets</span><strong>${money(cachets)}</strong><small>rôles obtenus</small></div>
+    <div class="tile"><span class="lab">Cachets moins dépenses</span><strong>${money(cachets - tot)}</strong><small>avant impôts</small></div></div>
+    ${rows.length ? `<div class="sub">Par catégorie</div><div class="rates" style="margin-top:0;grid-template-columns:1fr">${rows.map(([k,v]) => `<div class="row"><span>${esc(k)}</span><span class="trk"><span class="bar t" style="width:${v/mx*100}%"></span></span><span class="rn">${money(v)}</span></div>`).join('')}</div>` : '<p class="bn">Aucune dépense pour cette période. Ajoutez-les dans l’onglet Dépenses.</p>'}</article>`;
+}
+
+/* Fenêtre « Dépenses du projet » */
+const pdlg = $('#pdlg'); let projOuvert = null;
+function openProjDeps(key){
+  projOuvert = key; const d = dossiersMap().get(key);
+  $('#pt').textContent = d?.production || 'Projet'; renderProjDeps(); if(!pdlg.open) pdlg.showModal();
+}
+function renderProjDeps(){
+  if(!projOuvert) return; const l = depsDe(projOuvert).sort((a,b) => (b.date||'').localeCompare(a.date||'')), t = l.reduce((a,d) => a + num(d.montant), 0);
+  $('#pbody').innerHTML = l.length ? `<div class="plist">${l.map(r => `<div class="pitem"><div class="pi-main"><span class="pi-d">${fdate(r.date)}</span><b>${esc(r.description || r.categorie)}</b><small>${esc(r.categorie)}${r.fournisseur ? ' · ' + esc(r.fournisseur) : ''}</small></div>
+      <div class="pi-amt">${money(r.montant)}</div><div class="pi-acts">${r.recu ? `<button class="ico" data-act="depRecu" data-id="${esc(r.id)}">Reçu</button>` : '<span class="pill w">Sans reçu</span>'}<button class="ico" data-act="depEdit" data-id="${esc(r.id)}">Modifier</button><button class="ico x" data-act="depDel" data-id="${esc(r.id)}" aria-label="Supprimer">✕</button></div></div>`).join('')}</div>
+      <div class="total-bar ptot"><span class="lab">Total du projet</span><strong>${money(t)}</strong></div>`
+    : '<p class="hint">Aucune dépense pour ce projet. Ajoutez par exemple la location d’un studio pour la selftape, un coaching, le taxi vers le plateau ou la commission d’agence.</p>';
+}
+$('#pclose').onclick = () => { pdlg.close(); };
+pdlg.addEventListener('close', () => { projOuvert = null; });
+$('#padd').onclick = () => openDepense(null, projOuvert);
+$('#pbody').addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if(b) depAction(b); });
+
+function depAction(b){
+  const act = b.dataset.act, id = b.dataset.id;
+  if(act === 'depProj'){ if(!loaded || readOnly) return; openProjDeps(b.dataset.k); }
+  if(act === 'depAdd') openDepense();
+  if(act === 'depEdit') openDepense(data.depenses.find(r => r.id === id));
+  if(act === 'depRecu') showRecu(data.depenses.find(r => r.id === id));
+  if(act === 'depRapport') openRapport();
+  if(act === 'depDel'){ const r = data.depenses.find(x => x.id === id); if(!r) return;
+    ask('Supprimer cette dépense ?', `« ${r.description || r.categorie} » (${money(r.montant)}) sera supprimée définitivement${r.recu ? ', avec la photo du reçu' : ''}.`, async () => {
+      data.depenses = data.depenses.filter(x => x.id !== id); render(); renderProjDeps(); toast('Dépense supprimée');
+      await delEntry(id); if(r.recu?.path) await removeRecu(r.recu.path); }); }
+}
+
+/* Formulaire d'une dépense */
+const DEPF = [T('date','Date','date',{req:1}), T('montant','Montant total payé','money',{req:1}),
+  T('categorie','Catégorie','select',{o:()=>DEP_LABELS, req:1, w:1}), T('description','Description','text',{w:1, ph:'Ex. : coaching pour le callback, taxi vers le plateau'}),
+  T('fournisseur','Payé à (fournisseur)','text',{ph:'Studio, photographe, agence…'})];
+const DEPT = [T('tps','TPS / TVH payée','money'), T('tvq','TVQ payée','money')];
+function openDepense(rec, dossier){
+  const r = rec ? {...rec} : {date: today(), dossier: dossier ?? (depFiltreProjet && depFiltreProjet !== '__gen' ? depFiltreProjet : '')};
+  editing = {dep:true, id: rec?.id || null, recu: rec?.recu || null, retirer:false};
+  $('#dk').textContent = 'Dépense professionnelle'; $('#dt').textContent = rec ? 'Modifier la dépense' : 'Nouvelle dépense'; $('#derr').textContent = '';
+  const m = dossiersMap(), projets = [...m.values()].filter(d => d.production).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const known = !r.dossier || m.has(r.dossier);
+  const projSel = `<div class="f w"><label for="f_dossier">Projet</label><select id="f_dossier"><option value="">Général (sans projet précis)</option>
+    ${projets.map(d => `<option value="${esc(d.key)}" ${d.key === r.dossier ? 'selected' : ''}>${esc(d.production)} · ${esc(d.etape)}</option>`).join('')}
+    ${known ? '' : `<option value="${esc(r.dossier)}" selected>${esc(r.production || 'Projet supprimé')}</option>`}</select>
+    <span class="hint">Les photos, cours, cotisations et abonnements vont souvent dans « Général ».</span></div>`;
+  const recu = `<div class="f w"><span class="fl">Reçu</span><div class="recu-box" id="recuBox">${recuBoxHtml(editing.recu)}</div>
+    <input type="file" id="f_recu" accept="image/*,application/pdf" hidden><span class="hint">Photo ou PDF. La photo est réduite avant l’envoi.</span></div>`;
+  $('#dbody').innerHTML = `<div class="grid">${DEPF.slice(0,2).map(f => fieldHtml(f, r)).join('')}${projSel}${DEPF.slice(2).map(f => fieldHtml(f, r)).join('')}
+    <p class="hint w" id="depLigne"></p>
+    <details class="cg w" ${r.tps || r.tvq ? 'open' : ''}><summary>Taxes payées <span>Si vous êtes inscrit·e aux taxes</span></summary><div class="grid">${DEPT.map(f => fieldHtml(f, r)).join('')}
+      <p class="hint w">Seulement si vous percevez la TPS et la TVQ : ces montants servent à réclamer les crédits de taxe (CTI et RTI).</p></div></details>
+    ${recu}${fieldHtml(NOTES, r)}</div>`;
+  majLigne(); dlg.showModal(); setTimeout(() => $('#f_montant')?.focus(), 30);
+}
+function recuBoxHtml(rc, nouveau){
+  if(nouveau) return `<span class="pill ok">${esc(nouveau.name)}</span><button type="button" class="ico" data-recu="choisir">Changer</button><button type="button" class="ico x" data-recu="annuler" aria-label="Retirer">✕</button>`;
+  if(rc) return `<span class="pill ok">Reçu joint</span><button type="button" class="ico" data-recu="voir">Voir</button><button type="button" class="ico" data-recu="choisir">Remplacer</button><button type="button" class="ico x" data-recu="retirer" aria-label="Retirer le reçu">✕</button>`;
+  return `<button type="button" class="btn" data-recu="choisir">📷 Joindre une photo ou un PDF</button>`;
+}
+function majLigne(){ const el = $('#depLigne'), c = $('#f_categorie')?.value; if(!el) return;
+  if(!c){ el.textContent = ''; return; } const l = depLigne(c);
+  el.textContent = `Ligne suggérée au formulaire T2125 : ${l.no} · ${l.nom}.` + (l.no === '8523' ? ' En général, seulement 50 % des repas et frais de représentation sont déductibles.' : '') + (l.no === '9281' ? ' Notez aussi vos kilomètres : la partie professionnelle compte.' : ''); }
+$('#dbody').addEventListener('change', e => {
+  if(!editing?.dep) return;
+  if(e.target.id === 'f_categorie') majLigne();
+  if(e.target.id === 'f_recu'){ const f = e.target.files[0]; if(!f) return;
+    if(f.size > 15e6){ toast('Fichier trop lourd (15 Mo maximum).'); e.target.value = ''; return; }
+    editing.fichier = f; $('#recuBox').innerHTML = recuBoxHtml(null, f); }
+});
+$('#dbody').addEventListener('click', e => {
+  const b = e.target.closest('[data-recu]'); if(!b || !editing?.dep) return; const a = b.dataset.recu;
+  if(a === 'choisir') $('#f_recu').click();
+  if(a === 'voir') showRecu({recu: editing.recu, description: $('#f_description').value});
+  if(a === 'annuler'){ editing.fichier = null; $('#f_recu').value = ''; $('#recuBox').innerHTML = recuBoxHtml(editing.retirer ? null : editing.recu); }
+  if(a === 'retirer'){ editing.retirer = true; $('#recuBox').innerHTML = recuBoxHtml(null); }
+});
+$('#frm').addEventListener('submit', async e => {
+  if(!editing?.dep) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const ed = editing, rec = {};
+  for(const f of [...DEPF, ...DEPT, NOTES]){ const el = document.getElementById('f_' + f.k);
+    rec[f.k] = f.t === 'money' ? parseMoney(el.value) : el.value.trim();
+    if(f.req && (rec[f.k] === '' || rec[f.k] == null)){ $('#derr').textContent = `« ${f.l} » est obligatoire.`; el.focus(); return; } }
+  if(!(rec.montant > 0)){ $('#derr').textContent = 'Indiquez un montant plus grand que zéro.'; $('#f_montant').focus(); return; }
+  rec.dossier = $('#f_dossier').value; rec.production = rec.dossier ? (dossiersMap().get(rec.dossier)?.production || data.depenses.find(r => r.id === ed.id)?.production || '') : '';
+  const id = ed.id || uid(), old = ed.recu;
+  rec.recu = ed.retirer ? null : old;
+  const btn = $('#frm button.main');
+  if(ed.fichier){
+    btn.disabled = true; $('#derr').style.color = 'var(--mute)'; $('#derr').textContent = 'Envoi du reçu…';
+    try{ rec.recu = await saveRecu(id, ed.fichier); }
+    catch(err){ console.error(err); btn.disabled = false; $('#derr').style.color = ''; $('#derr').textContent = recuErr(err); return; }
+    btn.disabled = false; $('#derr').style.color = ''; $('#derr').textContent = '';
+  }
+  let saved;
+  const i = ed.id ? data.depenses.findIndex(r => r.id === ed.id) : -1;
+  if(i >= 0){ saved = data.depenses[i] = {...data.depenses[i], ...rec}; }
+  else { saved = {id, ...rec}; data.depenses.push(saved); }
+  dlg.close(); render(); renderProjDeps(); toast('Dépense enregistrée');
+  await putEntry('depenses', saved);
+  if(old?.path && old.path !== saved.recu?.path) await removeRecu(old.path);
+}, true);
+
+/* Reçus : stockage Supabase (dossier privé par compte) ou, en mode démo, dans ce navigateur */
+const recuErr = e => /bucket|not found/i.test(e?.message || '') ? 'Le stockage des reçus n’est pas encore activé : exécutez mise-a-jour-depenses.sql dans Supabase.'
+  : /row-level|security|unauthorized|403/i.test(e?.message || '') ? 'Envoi refusé : vérifiez que mise-a-jour-depenses.sql a bien été exécuté.'
+  : e?.local ? e.local : 'Le reçu n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.';
+async function shrink(file, max, q){
+  const url = URL.createObjectURL(file);
+  try{ const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', q)); }
+  finally{ URL.revokeObjectURL(url); }
+}
+const toDataUrl = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+async function saveRecu(id, file){
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  let blob = file, type = pdf ? 'application/pdf' : 'image/jpeg';
+  if(!pdf){ try{ blob = await shrink(file, mode === 'cloud' ? 1800 : 1100, mode === 'cloud' ? .82 : .7); }catch(e){ if(mode !== 'cloud') throw {local:'Format d’image non reconnu. Essayez une photo JPEG ou PNG.'}; blob = file; type = file.type || 'image/jpeg'; } }
+  if(mode !== 'cloud'){
+    if(blob.size > 1.5e6) throw {local:'En mode démonstration, le reçu doit faire moins de 1,5 Mo.'};
+    return {local: await toDataUrl(blob), type, nom: file.name};
+  }
+  const path = `${user.id}/${id}-${Date.now().toString(36)}.${pdf ? 'pdf' : type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'img').toLowerCase()}`;
+  const {error} = await sb.storage.from(BUCKET).upload(path, blob, {contentType:type, upsert:false});
+  if(error) throw error;
+  return {path, type, nom: file.name};
+}
+async function recuUrl(rc){
+  if(!rc) return '';
+  if(rc.local) return rc.local;
+  const {data:d, error} = await sb.storage.from(BUCKET).createSignedUrl(rc.path, 3600);
+  if(error){ console.error(error); return ''; } return d.signedUrl;
+}
+async function removeRecu(path){
+  if(mode !== 'cloud' || !path) return;
+  const {error} = await sb.storage.from(BUCKET).remove([path]); if(error) console.error(error);
+}
+async function removeAllRecus(){
+  if(mode !== 'cloud' || !user) return;
+  try{ for(let i = 0; i < 50; i++){ const {data:l, error} = await sb.storage.from(BUCKET).list(user.id, {limit:100});
+    if(error || !l?.length) break; await sb.storage.from(BUCKET).remove(l.map(f => `${user.id}/${f.name}`)); } }catch(e){ console.error(e); }
+}
+const rdlg = $('#rdlg');
+async function showRecu(r){
+  if(!r?.recu) return;
+  $('#rt').textContent = r.description || 'Reçu'; $('#rbody').innerHTML = '<p class="hint">Chargement…</p>'; $('#ropen').hidden = true; rdlg.showModal();
+  const url = await recuUrl(r.recu);
+  if(!url){ $('#rbody').innerHTML = '<p class="hint">Impossible d’afficher le reçu pour le moment.</p>'; return; }
+  $('#ropen').href = url; $('#ropen').hidden = false; $('#ropen').setAttribute('download', r.recu.local ? (r.recu.nom || 'recu') : '');
+  if(!r.recu.local) $('#ropen').removeAttribute('download');
+  $('#rbody').innerHTML = r.recu.type === 'application/pdf' ? `<p class="hint">Reçu en PDF${r.recu.nom ? ` (${esc(r.recu.nom)})` : ''}. Ouvrez-le avec le bouton ci-dessous.</p>` : `<img class="recu-img" src="${esc(url)}" alt="Reçu">`;
+}
+$('#rclose').onclick = () => rdlg.close();
+
+/* Rapport pour les impôts : PDF (via l'impression) ou Excel (CSV) */
+const rpdlg = $('#rpdlg');
+function openRapport(){
+  const ys = [...new Set(data.depenses.map(r => (r.date || '').slice(0,4)).filter(Boolean))].sort().reverse();
+  const cur = String(new Date().getFullYear()); if(!ys.includes(cur)) ys.unshift(cur);
+  const def = year !== 'all' && ys.includes(year) ? year : ys[0];
+  $('#rpyear').innerHTML = ys.map(y => `<option ${y === def ? 'selected' : ''}>${y}</option>`).join('');
+  $('#rpavis').textContent = AVIS; majRapportInfo(); rpdlg.showModal();
+}
+function majRapportInfo(){ const y = $('#rpyear').value, L = data.depenses.filter(r => depInYear(r, y));
+  $('#rpinfo').textContent = L.length ? `${L.length} dépense${L.length > 1 ? 's' : ''} en ${y}, pour un total de ${money(L.reduce((a,r) => a + num(r.montant), 0))}. ${L.filter(r => r.recu).length} reçu(s) joint(s).` : `Aucune dépense en ${y}.`; }
+$('#rpyear').onchange = majRapportInfo;
+$('#rpclose').onclick = () => rpdlg.close();
+$('#rpcsv').onclick = () => { const y = $('#rpyear').value; rpdlg.close(); depCsv(y); };
+$('#rppdf').onclick = async () => { const y = $('#rpyear').value, annexe = $('#rpannexe').checked; rpdlg.close(); await depPdf(y, annexe); };
+
+function depGroupes(y){
+  const m = dossiersMap(), L = data.depenses.filter(r => depInYear(r, y)).sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  const lignes = {}, projets = {};
+  L.forEach(r => { const l = depLigne(r.categorie), k = l.no;
+    (lignes[k] ||= {no:k, nom:l.nom, cats:new Set(), total:0, tps:0, tvq:0}); lignes[k].cats.add(r.categorie); lignes[k].total += num(r.montant); lignes[k].tps += num(r.tps); lignes[k].tvq += num(r.tvq);
+    const pk = r.dossier || ''; (projets[pk] ||= {nom: depNom(r, m), gen: !r.dossier, items:[], total:0}); projets[pk].items.push(r); projets[pk].total += num(r.montant); });
+  const P = Object.values(projets).sort((a,b) => a.gen - b.gen || a.nom.localeCompare(b.nom,'fr'));
+  return {L, lignes:Object.values(lignes).sort((a,b) => a.no.localeCompare(b.no)), P, total:L.reduce((a,r) => a + num(r.montant), 0), tps:L.reduce((a,r) => a + num(r.tps), 0), tvq:L.reduce((a,r) => a + num(r.tvq), 0)};
+}
+const csvNum = v => v === '' || v == null ? '' : num(v).toFixed(2).replace('.', ',');
+function depCsv(y){
+  const {L, lignes, P, total, tps, tvq} = depGroupes(y), q = v => `"${String(v ?? '').replace(/"/g,'""')}"`, m = dossiersMap();
+  let out = q(`DÉPENSES PROFESSIONNELLES ${y}${profil?.nom ? ' · ' + profil.nom : ''}`) + '\n';
+  out += ['Date','Projet','Catégorie','Ligne T2125','Description','Payé à','Montant','TPS/TVH','TVQ','Reçu joint','Notes'].map(q).join(';') + '\n';
+  L.forEach(r => { const l = depLigne(r.categorie);
+    out += [r.date, depNom(r, m), r.categorie, `${l.no} ${l.nom}`, r.description, r.fournisseur, csvNum(r.montant), csvNum(r.tps), csvNum(r.tvq), r.recu ? 'Oui' : 'Non', r.notes].map(q).join(';') + '\n'; });
+  out += ['','','','','','Total', csvNum(total), csvNum(tps), csvNum(tvq)].map(q).join(';') + '\n\n';
+  out += q('TOTAUX PAR LIGNE DU FORMULAIRE T2125') + '\n' + ['Ligne','Nom de la ligne','Catégories','Montant','TPS/TVH','TVQ'].map(q).join(';') + '\n';
+  lignes.forEach(l => { out += [l.no, l.nom, [...l.cats].join(', '), csvNum(l.total), csvNum(l.tps), csvNum(l.tvq)].map(q).join(';') + '\n'; });
+  out += '\n' + q('TOTAUX PAR PROJET') + '\n' + ['Projet','Nombre','Montant'].map(q).join(';') + '\n';
+  P.forEach(p => { out += [p.nom, p.items.length, csvNum(p.total)].map(q).join(';') + '\n'; });
+  out += '\n' + q(AVIS) + '\n';
+  giveFile(`Dépenses ${y}${profil?.nom ? ' ' + profil.nom : ''}.csv`, '\ufeff' + out);
+}
+async function depPdf(y, annexe){
+  const {L, lignes, P, total, tps, tvq} = depGroupes(y);
+  if(!L.length) return toast(`Aucune dépense en ${y}.`);
+  const S = data.selections.filter(r => (r.dateConfirmation || '').startsWith(y)), cach = S.reduce((a,r) => a + num(r.cachet), 0), paye = S.filter(r => r.paiement === 'Payé').reduce((a,r) => a + num(r.cachet), 0);
+  const repas = lignes.find(l => l.no === '8523');
+  const p = profil || {};
+  const imgs = annexe ? await Promise.all(L.filter(r => r.recu).map(async r => ({r, url: await recuUrl(r.recu)}))) : [];
+  const el = $('#rapport');
+  el.innerHTML = `<div class="rp-head"><img src="logo-fond-clair.svg" alt="Book It" class="rp-logo"><div><div class="lab">Dépenses professionnelles · travail autonome</div>
+      <h1>Rapport des dépenses ${esc(y)}</h1><p>${esc([p.nom, p.titre, p.ville].filter(Boolean).join(' · '))}<br>Préparé le ${fdate(today())} avec Book It</p></div></div>
+    <div class="rp-tot"><div><span class="lab">Total des dépenses</span><strong>${money(total)}</strong></div><div><span class="lab">Nombre</span><strong>${L.length}</strong></div>
+      ${tps || tvq ? `<div><span class="lab">TPS/TVH · TVQ payées</span><strong>${money(tps)} · ${money(tvq)}</strong></div>` : ''}
+      <div><span class="lab">Pour référence : cachets ${esc(y)}</span><strong>${money(cach)}</strong><small>${money(paye)} payés (section Rôles obtenus)</small></div></div>
+    <h2>Résumé par ligne du formulaire T2125</h2>
+    <table class="rp-t"><thead><tr><th>Ligne</th><th>Nom de la ligne</th><th>Catégories incluses</th><th class="r">Montant</th>${tps || tvq ? '<th class="r">TPS/TVH</th><th class="r">TVQ</th>' : ''}</tr></thead><tbody>
+      ${lignes.map(l => `<tr><td>${l.no}</td><td>${esc(l.nom)}</td><td>${esc([...l.cats].join(', '))}</td><td class="r">${money(l.total)}</td>${tps || tvq ? `<td class="r">${money(l.tps)}</td><td class="r">${money(l.tvq)}</td>` : ''}</tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="3">Total</td><td class="r">${money(total)}</td>${tps || tvq ? `<td class="r">${money(tps)}</td><td class="r">${money(tvq)}</td>` : ''}</tr></tfoot></table>
+    <p class="rp-note">Au Québec, les mêmes montants se reportent dans les postes correspondants du formulaire TP-80.${repas ? ` Repas et représentation : en général 50 % déductible, soit environ ${money(repas.total/2)} sur ${money(repas.total)}.` : ''}</p>
+    <h2>Détail par projet</h2>
+    ${P.map(g => `<section class="rp-p"><h3>${esc(g.nom)}<span>${money(g.total)}</span></h3>
+      <table class="rp-t"><thead><tr><th>Date</th><th>Catégorie</th><th>Description</th><th>Payé à</th><th class="r">Montant</th><th>Reçu</th></tr></thead><tbody>
+      ${g.items.map(r => `<tr><td class="nw">${fdate(r.date)}</td><td>${esc(r.categorie)}<small> · ${depLigne(r.categorie).no}</small></td><td>${esc(r.description)}${r.notes ? `<small><br>${esc(r.notes)}</small>` : ''}</td><td>${esc(r.fournisseur)}</td><td class="r">${money(r.montant)}</td><td>${r.recu ? 'Oui' : '—'}</td></tr>`).join('')}</tbody></table></section>`).join('')}
+    <p class="rp-avis">${AVIS}</p>
+    ${imgs.length ? `<section class="rp-annexe"><h2>Annexe : reçus</h2>${imgs.map(({r, url}) => `<figure>${r.recu.type === 'application/pdf' || !url ? `<div class="rp-pdf">Reçu en PDF : à ouvrir dans Book It</div>` : `<img src="${esc(url)}" alt="">`}<figcaption>${fdate(r.date)} · ${esc(r.description || r.categorie)} · ${money(r.montant)}</figcaption></figure>`).join('')}</section>` : ''}`;
+  await Promise.all([...el.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  document.body.classList.add('rapport');
+  const fin = () => { document.body.classList.remove('rapport'); el.innerHTML = ''; removeEventListener('afterprint', fin); };
+  addEventListener('afterprint', fin);
+  toast('Choisissez « Enregistrer en PDF » dans la fenêtre d’impression.');
+  setTimeout(() => window.print(), 300);
+}
+
 /* ---------- Événements ---------- */
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; current = b.dataset.cat; renderTabs(); renderPanels();
   if(MQ.matches){ const top = $('main').getBoundingClientRect().top + scrollY - 8; if(scrollY > top) scrollTo({top}); } });
-$('#fab').onclick = () => { if(!loaded || readOnly) return toast('Un instant, chargement…'); openForm('recues'); };
+$('#fab').onclick = () => { if(!loaded || readOnly) return toast('Un instant, chargement…'); if(current === 'depenses') openDepense(); else openForm('recues'); };
 MQ.addEventListener ? MQ.addEventListener('change', () => renderPanels()) : MQ.addListener(() => renderPanels());
 $('#year').onchange = e => { year = e.target.value; render(); };
 document.addEventListener('click', e => {
@@ -661,6 +1040,7 @@ $('#panels').addEventListener('click', e => {
   if(th){ const s = sortS[current]; if(s.k === th.dataset.sort) s.asc = !s.asc; else { s.k = th.dataset.sort; s.asc = true; } renderPanels(); return; }
   const b = e.target.closest('button[data-act]'); if(!b) return;
   const id = b.dataset.id, cat = current, act = b.dataset.act;
+  if(act.startsWith('dep')){ depAction(b); return; }
   if(act === 'add') openForm('recues');
   if(act === 'edit') openForm(cat, data[cat].find(r => r.id === id));
   if(act === 'toEnv') promote('recues', id);
@@ -672,7 +1052,8 @@ $('#panels').addEventListener('input', e => {
   const c = e.target.dataset.q; if(!c) return; query[c] = e.target.value; const pos = e.target.selectionStart; renderPanels();
   const el = document.querySelector(`[data-q="${c}"]`); el.focus(); el.setSelectionRange(pos, pos);
 });
-$('#panels').addEventListener('change', e => { if(e.target.dataset.sf){ sfilt[e.target.dataset.sf] = e.target.value; renderPanels(); }
+$('#panels').addEventListener('change', e => { if(e.target.dataset.dp !== undefined){ depFiltreProjet = e.target.value; renderPanels(); return; }
+  if(e.target.dataset.sf){ sfilt[e.target.dataset.sf] = e.target.value; renderPanels(); }
   if(e.target.dataset.so){ const [k,a] = e.target.value.split('|'); sortS[e.target.dataset.so] = {k, asc: a === '1'}; renderPanels(); } });
 
 /* ---------- Version installable (PWA) ---------- */
