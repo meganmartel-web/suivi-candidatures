@@ -2,7 +2,7 @@
 <html lang="fr"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3e0903">
+<meta name="theme-color" content="#2A0E14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,20 +14,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="wrap">
   <div class="head">
-    <div class="who">
-      <div><div class="brand"><img class="logo" src="logo.svg" alt="Book It" width="141" height="45"><span class="hsub">Suivi des candidatures</span></div><h1 id="name">Mon suivi</h1><div class="lab" id="kind"></div><div class="meta" id="meta"></div></div>
-    </div>
+    <div class="brand"><img class="logo" src="logo.svg" alt="Book It" width="170" height="48"><span class="hsub">Suivi des candidatures</span></div>
     <div class="tools acct-tools" aria-label="Mon compte">
       <button class="btn acct" id="profBtn" style="color:#fff" aria-label="Mon profil" title="Mon profil"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="6.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 17.5c.8-3.3 3.4-5.2 6.5-5.2s5.7 1.9 6.5 5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Mon profil</span></button>
       <button class="btn acct" id="outBtn" style="color:#fff" aria-label="Déconnexion" title="Déconnexion"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 3.5H5a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 6.5 16 10l-3.5 3.5M16 10H7.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Déconnexion</span></button>
     </div>
   </div>
+  <div class="who"><h1 id="name">Mon suivi</h1><div class="lab" id="kind"></div><div class="meta" id="meta"></div></div>
   <div class="periode"><select id="year" aria-label="Année affichée"></select></div>
   <div class="stats" id="stats"></div>
   <div class="note" id="note">Chargement de vos données…</div>

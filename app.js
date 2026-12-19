@@ -190,7 +190,7 @@ const AUTH = {
 };
 function showAuth(v, msg){
   document.body.classList.add('out'); const a = AUTH[v];
-  $('#authView').innerHTML = `<div class="card authc"><div class="dh"><img class="logo" src="logo.svg" alt="Book It" width="113" height="36" style="height:36px;margin-bottom:12px"><h2 id="authT">${a.t}</h2></div><div class="authb">${a.p ? `<p class="hint">${a.p}</p>` : ''}
+  $('#authView').innerHTML = `<div class="card authc"><div class="dh"><img class="logo" src="logo.svg" alt="Book It" width="127" height="36" style="height:36px;margin-bottom:12px"><h2 id="authT">${a.t}</h2></div><div class="authb">${a.p ? `<p class="hint">${a.p}</p>` : ''}
     <form id="authF" data-v="${v}" novalidate><div class="grid" style="grid-template-columns:1fr">
     ${a.f.includes('email') ? '<div class="f"><label for="a_email">Courriel</label><input id="a_email" type="email" autocomplete="email" required></div>' : ''}
     ${a.f.includes('pass') ? `<div class="f"><label for="a_pass">Mot de passe</label><input id="a_pass" type="password" minlength="8" autocomplete="${v === 'connexion' ? 'current-password' : 'new-password'}" required>${v !== 'connexion' ? '<span class="hint">Au moins 8 caractères.</span>' : ''}</div>` : ''}
@@ -265,7 +265,7 @@ function renderHead(){
     <div class="stat"><div class="lab">Candidatures</div><div class="n">${E.length}</div><div class="s">${wait} en attente de réponse</div></div>
     <div class="stat"><div class="lab">Rôles obtenus</div><div class="n">${S.length}</div><div class="s">Taux : ${pctT(pct(S.length, E.length))}</div></div>
     <div class="stat"><div class="lab">Tournages à venir</div><div class="n">${up.length}</div><div class="s">${up[0] ? `Prochain : ${fdate(up[0].debut)} · ${esc(up[0].production)}` : 'Aucun prévu'}</div></div>
-    <div class="stat hl"><div class="lab">Cachets</div><div class="n">${money(tot)}</div><div class="s">${money(paid)} reçus · ${money(tot-paid)} à recevoir</div></div>`;
+    <div class="stat hl"><div class="lab">Cachets</div><div class="n">${money(tot)}</div><div class="s">${money(paid)} reçus<br>${money(tot-paid)} à recevoir</div></div>`;
 }
 const SHORT = {recues:'Projets', envoyees:'Candidatures', selections:'Rôles'};
 const BICON = '<svg width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1" fill="currentColor"/><rect x="6.5" y="3.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="12" y="0" width="3" height="13" rx="1" fill="currentColor"/></svg>';
