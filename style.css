@@ -19,13 +19,13 @@ header :focus-visible{outline-color:var(--tape)}
 .lab{font:600 10.5px/1.2 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
 /* En-tête */
 header{background:var(--plum);color:#FBF4E6;padding:clamp(32px,5vw,52px) 0 32px}
-.head{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap}
 .who{display:flex;gap:20px;align-items:center}
 .brand{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px}
-.logo{display:block;height:48px;width:auto}
+.logo{display:block;height:60px;width:auto}
 .brand .hsub{padding-left:16px;border-left:1px solid #ffffff33}
 header .lab{color:#E8D5B5;font-size:14px}
-header h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.1}
+header h1{font-size:clamp(1.7rem,4vw,2rem);line-height:1.1;letter-spacing:0.1em}
 header .hsub{font:italic 400 1.3rem/1.2 var(--display);color:var(--tape)}
 header .meta{font-size:12.5px;color:#E8D5B5;margin-top:6px}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -59,7 +59,7 @@ header select option{color:#2A0E14}
 .tab.bil{margin-left:auto}
 .phead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 16px}
 .phead h2{font-size:clamp(1.8rem,3.5vw,2.4rem);margin-top:6px}
-.phead p{margin:4px 0 0;color:var(--mute);max-width:54ch}
+.phead p{margin:4px 0 0;color:var(--mute);max-width:56ch}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
 .filters input,.filters select{border:1px solid var(--line);border-radius:8px;background-color:var(--card);padding:9px 12px;min-height:42px}
 .filters input{width:220px;max-width:100%}
@@ -223,7 +223,7 @@ body:not(.out) #authView{display:none}
   header{padding:calc(env(safe-area-inset-top,0px) + 20px) 0 18px}
   .head{flex-direction:column;align-items:stretch;gap:14px}
   .logo{height:40px}.brand{margin-bottom:10px}
-  header h1{font-size:clamp(1.45rem,7vw,2rem);margin:4px 0 2px}
+  header h1{font-size:clamp(1.45rem,7vw,1.6rem);margin:4px 0 2px}
   header .hsub{font-size:1.05rem}
   header .lab{font-size:11px}
   /* Compte : deux boutons ronds en haut à droite */
@@ -377,7 +377,7 @@ td.notes,.c-notes{font-style:italic}
 @media(max-width:760px){
   .head{align-items:center;gap:12px;padding-bottom:14px}
   .brand{gap:10px;flex:1}
-  .logo{height:32px}
+  .logo{height:44px}
   .brand .hsub{flex-basis:auto;margin:0;padding-left:10px;border-left:1px solid #ffffff33;font-size:.9rem}
   .who{margin-top:18px}
 }
