@@ -3,7 +3,7 @@
 // et gardés en réserve pour que l'app s'ouvre même avec une connexion faible.
 // Les données (Supabase) ne passent jamais par ce cache.
 // Après une mise à jour du site, changez le numéro ci-dessous pour vider l'ancienne réserve.
-const VERSION = 'book-it-v5';
+const VERSION = 'book-it-v8';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'logo.svg', 'logo-fond-clair.svg', 'icone.svg', 'manifest.webmanifest',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 const EXTERNES = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
